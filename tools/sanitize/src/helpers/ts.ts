@@ -1,5 +1,6 @@
 import { Node, Project, ScriptKind, SyntaxKind } from 'ts-morph'
-import type { SourceFile } from 'ts-morph'
+import type { SourceFile, VariableDeclaration } from 'ts-morph'
+import { SanitizeError } from '../context.ts'
 import type { RepoContext } from '../context.ts'
 import type { RuleResult } from '../rule.ts'
 
@@ -46,13 +47,24 @@ function importBindings(decl: Node): string[] {
   return names
 }
 
-/** Identifier names declared by a variable statement, including destructured bindings. */
-function declaredNames(stmt: Node): string[] {
-  if (!Node.isVariableStatement(stmt)) return []
-  return stmt.getDeclarations().flatMap((d) => {
-    const name = d.getNameNode()
-    return Node.isIdentifier(name) ? [name.getText()] : name.getDescendantsOfKind(SyntaxKind.Identifier).map((i) => i.getText())
-  })
+/** Identifier names bound by one variable declarator, including destructured bindings. */
+function declaratorNames(d: VariableDeclaration): string[] {
+  const name = d.getNameNode()
+  return Node.isIdentifier(name) ? [name.getText()] : name.getDescendantsOfKind(SyntaxKind.Identifier).map((i) => i.getText())
+}
+
+/**
+ * Returns the node to delete when `stmt` must disappear while the output stays valid: the statement itself
+ * inside a statement list, or the enclosing `if` when `stmt` is its unbraced sole branch. Other unbraced
+ * bodies (else, loops, labels) return undefined and are left for the typecheck.
+ */
+function removableStatement(stmt: Node): Node | undefined {
+  const parent = stmt.getParent()
+  if (!parent) return undefined
+  if (Node.isSourceFile(parent) || Node.isBlock(parent) || Node.isModuleBlock(parent) || Node.isCaseClause(parent) || Node.isDefaultClause(parent))
+    return stmt
+  if (Node.isIfStatement(parent) && parent.getThenStatement() === stmt && !parent.getElseStatement()) return removableStatement(parent)
+  return undefined
 }
 
 /** True when the identifier is a declaration or property name, not a reference to a binding. */
@@ -90,6 +102,11 @@ interface Target {
   names: string[]
 }
 
+function statementTarget(stmt: Node, names: string[]): Target | undefined {
+  const node = removableStatement(stmt)
+  return node && { node, remove: () => node.remove(), names }
+}
+
 /** Finds the nearest removable construct above `id`, or undefined when nothing safe applies. */
 function targetFor(id: Node): Target | undefined {
   let crossedFunction = false
@@ -111,17 +128,21 @@ function targetFor(id: Node): Target | undefined {
       return { node, remove: () => parent.removeElement(node as never), names: [] }
     if (Node.isCaseClause(node) && node.getExpression() === prev) return { node, remove: () => node.remove(), names: [] }
     if (crossedFunction) continue
-    if (Node.isExpressionStatement(node)) return { node, remove: () => node.remove(), names: [] }
-    if (Node.isVariableStatement(node)) return { node, remove: () => node.remove(), names: declaredNames(node) }
-    if (Node.isTypeAliasDeclaration(node) || Node.isInterfaceDeclaration(node))
-      return { node, remove: () => node.remove(), names: [node.getName()] }
+    if (Node.isExpressionStatement(node)) return statementTarget(node, [])
+    if (Node.isVariableDeclaration(node)) {
+      const stmt = node.getParent()?.getParent()
+      if (Node.isVariableStatement(stmt) && stmt.getDeclarations().length > 1)
+        return { node, remove: () => node.remove(), names: declaratorNames(node) }
+    }
+    if (Node.isVariableStatement(node)) return statementTarget(node, node.getDeclarations().flatMap(declaratorNames))
+    if (Node.isTypeAliasDeclaration(node) || Node.isInterfaceDeclaration(node)) return statementTarget(node, [node.getName()])
     if (Node.isPropertySignature(node) || Node.isMethodSignature(node)) {
       const owner = node.getParent()
       if (Node.isInterfaceDeclaration(owner) && owner.getMembers().length === 1)
         return { node: owner, remove: () => owner.remove(), names: [owner.getName()] }
       return { node, remove: () => node.remove(), names: [] }
     }
-    if (Node.isIfStatement(node) && node.getExpression() === prev) return { node, remove: () => node.remove(), names: [] }
+    if (Node.isIfStatement(node) && node.getExpression() === prev) return statementTarget(node, [])
   }
   return undefined
 }
@@ -133,8 +154,9 @@ function removeMatchingCalls(sf: SourceFile, patterns: RegExp[]): number {
     .filter((s) => patterns.some((re) => test(re, s.getText())))
   let removed = 0
   for (const stmt of hits) {
-    if (stmt.wasForgotten()) continue
-    stmt.remove()
+    const node = stmt.wasForgotten() ? undefined : removableStatement(stmt)
+    if (!node || node.wasForgotten()) continue
+    node.remove()
     removed++
   }
   return removed
@@ -179,23 +201,29 @@ export function removeImportsOf(
   for (const file of files) {
     const text = ctx.read(file)
     if (!worthParsing(text, modules, calls)) continue
-    const sf = project.createSourceFile(`/${file}`, text, {
-      overwrite: true,
-      scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
-    })
-    const bindings = new Set<string>()
+    let next: string
     let removedDecls = 0
-    for (const decl of [...sf.getImportDeclarations(), ...sf.getExportDeclarations()]) {
-      const spec = decl.getModuleSpecifierValue()
-      if (spec === undefined || !specifierMatches(spec, modules)) continue
-      for (const n of importBindings(decl)) bindings.add(n)
-      decl.remove()
-      removedDecls++
+    let removedCalls = 0
+    try {
+      const sf = project.createSourceFile(`/${file}`, text, {
+        overwrite: true,
+        scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
+      })
+      const bindings = new Set<string>()
+      for (const decl of [...sf.getImportDeclarations(), ...sf.getExportDeclarations()]) {
+        const spec = decl.getModuleSpecifierValue()
+        if (spec === undefined || !specifierMatches(spec, modules)) continue
+        for (const n of importBindings(decl)) bindings.add(n)
+        decl.remove()
+        removedDecls++
+      }
+      removedCalls = calls.length > 0 ? removeMatchingCalls(sf, calls) : 0
+      removeReferences(sf, bindings)
+      next = sf.getFullText()
+      project.removeSourceFile(sf)
+    } catch (error) {
+      throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
     }
-    const removedCalls = calls.length > 0 ? removeMatchingCalls(sf, calls) : 0
-    removeReferences(sf, bindings)
-    const next = sf.getFullText()
-    project.removeSourceFile(sf)
     if (next === text) continue
     ctx.write(file, next)
     changed.push(file)
