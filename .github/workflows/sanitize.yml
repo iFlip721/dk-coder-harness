@@ -11,20 +11,26 @@ on:
         type: boolean
         default: true
 
+# Jobs widen this per job; the default token never writes.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: sanitize
   cancel-in-progress: false
 
 jobs:
-  sanitize:
+  # Runs the sanitizer, then upstream and npm code (install, build, Docker smoke) with a read-only token and no stored
+  # credentials. Its only output is the artifact: the listed files of the staged tree, the list and the report.
+  build:
     # Runs only in the fork, and after a sync only when the sync succeeded.
     if: github.repository == 'iFlip721/dk-coder-harness' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      upstream-sha: ${{ steps.upstream.outputs.sha }}
     defaults:
       run:
         # Explicit bash enables pipefail, so a failing script is not hidden behind `| tee`.
@@ -35,11 +41,18 @@ jobs:
         with:
           ref: master
           fetch-depth: 0
-          # SYNC_TOKEN pushes the run branch and merges the PR as a principal that may write to the fork.
-          token: ${{ secrets.SYNC_TOKEN }}
+          persist-credentials: false
 
       - name: Locate the staging directory
         run: echo "OUT=$RUNNER_TEMP/out" >>"$GITHUB_ENV"
+
+      - name: Resolve the upstream commit
+        id: upstream
+        # The sync rebases the fork's commits onto upstream/master, so their merge base is the upstream commit this run sanitizes.
+        run: |
+          git remote add upstream https://github.com/deepseek-ai/deepseek-harness.git
+          git fetch --quiet --no-tags upstream master
+          echo "sha=$(git merge-base HEAD upstream/master)" >>"$GITHUB_OUTPUT"
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -52,34 +65,51 @@ jobs:
           # The repository's engines floor (^24.22.3 || >=26.13.1).
           node-version: 24.22.3
 
-      - name: Install and test the sanitizer
+      - name: Install, test and typecheck the sanitizer
         working-directory: tools/sanitize
         run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898283+github-actions[bot]@users.noreply.github.com"
           pnpm install --ignore-workspace --frozen-lockfile
           pnpm test
+          pnpm typecheck
 
       - name: Stage and sanitize
+        env:
+          UPSTREAM_SHA: ${{ steps.upstream.outputs.sha }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           mkdir -p "$RUNNER_TEMP/logs"
-          tools/sanitize/scripts/stage.sh "$OUT" --upstream-sha "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/stage.log"
+          tools/sanitize/scripts/stage.sh "$OUT" --upstream-sha "$UPSTREAM_SHA" 2>&1 | tee "$RUNNER_TEMP/logs/stage.log"
 
       - name: Gate (install, typecheck, build)
         run: tools/sanitize/scripts/gate.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/gate.log"
 
+      - name: Free and check disk space
+        # The Web image build needs about 15 GB beyond the gated tree; the runner's preinstalled SDKs are not used here.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force >/dev/null
+          df -h / "$RUNNER_TEMP"
+          free_gb="$(df --output=avail -BG "$RUNNER_TEMP" | tail -n 1 | tr -dc '0-9')"
+          if [ "$free_gb" -lt 20 ]; then
+            echo "only ${free_gb} GB free under $RUNNER_TEMP; the Docker smoke test needs at least 20 GB" >&2
+            exit 1
+          fi
+
       - name: Docker smoke test
         run: tools/sanitize/scripts/docker-smoke.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/smoke.log"
 
-      - name: Publish to sanitize/coder-harness
-        env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          # workflow_run events have no inputs, so only an explicit publish=false is a dry run.
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
-        run: |
-          args=(--out "$OUT" --report-md "$OUT.report.md" --upstream-sha "$(git rev-parse HEAD)")
-          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
-          tools/sanitize/scripts/publish.sh "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/logs/publish.log"
+      - name: Pack the staged tree
+        # Fails if the gate or the smoke test changed a listed file; build output never enters the artifact.
+        run: tools/sanitize/scripts/pack.sh "$OUT" "$RUNNER_TEMP/artifact"
+
+      - name: Upload the staged tree
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanitized-tree
+          if-no-files-found: error
+          retention-days: 3
+          path: ${{ runner.temp }}/artifact/
 
       - name: Upload report and logs
         if: always()
@@ -92,3 +122,51 @@ jobs:
             ${{ runner.temp }}/out.report.md
             ${{ runner.temp }}/out.smoke.log
             ${{ runner.temp }}/logs/
+
+  # Holds SYNC_TOKEN. Runs only publish.sh from a fresh master checkout; nothing from the artifact is executed.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          # SYNC_TOKEN pushes the run branch and merges the PR as a principal that may write to the fork.
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Download the staged tree
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: sanitized-tree
+          path: ${{ runner.temp }}/artifact
+
+      - name: Extract the staged tree
+        # Extracted outside the checkout; GNU tar refuses `..` members and defers links that leave the directory.
+        run: |
+          out="$RUNNER_TEMP/out"
+          mkdir "$out"
+          tar -x --no-same-owner -C "$out" -f "$RUNNER_TEMP/artifact/tree.tar"
+          mv "$RUNNER_TEMP/artifact/out.files" "$out.files"
+          mv "$RUNNER_TEMP/artifact/out.report.md" "$out.report.md"
+
+      - name: Publish to sanitize/coder-harness
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          UPSTREAM_SHA: ${{ needs.build.outputs.upstream-sha }}
+          # workflow_run events have no inputs, so only an explicit publish=false is a dry run.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          out="$RUNNER_TEMP/out"
+          args=(--out "$out" --report-md "$out.report.md" --upstream-sha "$UPSTREAM_SHA")
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          tools/sanitize/scripts/publish.sh "${args[@]}"
