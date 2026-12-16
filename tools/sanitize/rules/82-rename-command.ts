@@ -64,6 +64,9 @@ export const renameCommandRule = defineRule({
         ['declares no dsh executable', 'declares no cdh executable'],
       ]),
       editCounted(ctx, 'packages/sdk/client/tests/launch.spec.ts', [['declares no dsh executable', 'declares no cdh executable']]),
+      // Regular expressions that read the `dsh: ` diagnostic prefix the product now writes as `cdh: `.
+      editCounted(ctx, 'packages/bundle/headless/tests/headless.spec.ts', [['/^dsh: Cannot read properties of null/', '/^cdh: Cannot read properties of null/']]),
+      editCounted(ctx, 'apps/cli/tests/web-agent-shutdown.e2e.ts', [['/dsh: fatal|', '/cdh: fatal|']]),
     )
   },
 })

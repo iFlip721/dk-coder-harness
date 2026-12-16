@@ -1,8 +1,8 @@
 import { posix } from 'node:path'
 import type { RepoContext } from '../src/context.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
-import { editExact, replaceText } from '../src/helpers/text.ts'
-import { removeImportsOf, removeStringEntries, removeTestCases } from '../src/helpers/ts.ts'
+import { editCounted, editExact, replaceText } from '../src/helpers/text.ts'
+import { removeCountedTestCases, removeImportsOf, removeStatementsUsing, removeStringEntries, removeTestCases } from '../src/helpers/ts.ts'
 import { removeCordisRows } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 import type { RuleResult } from '../src/rule.ts'
@@ -373,6 +373,53 @@ export const removeAnalyticsTestCases = defineRule({
       ctx,
       ctx.glob(TEST_FILES, ['**/node_modules/**', 'snapshots/**']).filter((f) => readable(ctx, f)),
       ANALYTICS_TEST_CASE,
+    ),
+})
+
+/**
+ * Specs whose benches hand the controller a `track` spy as its analytics service. Their cases assert switch, install,
+ * toggle and uninstall behavior alongside the deleted events, so only the statements reading the spy go.
+ */
+const ANALYTICS_SPY_SPECS = [
+  'packages/client/ui-agent-preset/tests/apply.client.spec.ts',
+  'packages/client/ui-plugin-manager/tests/manager-store.client.spec.ts',
+]
+
+export const removeAnalyticsAssertions = defineRule({
+  id: 'dead/analytics-assertions',
+  phase: 'detach',
+  description: 'Remove the assertions on the analytics track spy from agent-preset and plugin-manager specs, keeping their other assertions',
+  apply: (ctx) => removeStatementsUsing(ctx, ANALYTICS_SPY_SPECS, ['track']),
+})
+
+/**
+ * Unit-test references to paths that the delete phase removed: telemetry packages (rule 10), the Desktop apps (rule 20),
+ * `apps/plugin-market-generator`, `website/` and `python/` (rule 70), and `ui-settings-account` (rule 40). Each list entry
+ * or probe naming a deleted path is dropped; a case that reads only deleted files is removed; the plugin-manager tests
+ * that borrowed the Desktop app's pnpm use the root workspace's pnpm devDependency instead.
+ */
+export const removeDeletedPathTestReferences = defineRule({
+  id: 'dead/deleted-path-test-references',
+  phase: 'detach',
+  description: 'Drop unit-test references to deleted packages, apps, website/ and python/, and point Desktop pnpm users at the root pnpm',
+  apply: (ctx) =>
+    mergeResults(
+      editExact(ctx, [
+        { file: 'scripts/doc-standard.spec.ts', from: /^ {2}'packages\/identity\/anonymous-user-id': [^\n]*\n/m, to: '' },
+        { file: 'scripts/doc-standard.spec.ts', from: /^ {2}'packages\/session\/session-telemetry': [^\n]*\n/m, to: '' },
+        { file: 'scripts/run-gates.spec.ts', from: "        'apps/desktop/tests/acl-skill.built.e2e.ts',\n        'apps/desktop/tests/installed-docs-asar.built.e2e.ts',\n", to: '' },
+        { file: 'scripts/typescript-compiler.spec.ts', from: "it.each(['.', 'apps/desktop', 'native/system/packages/entry',", to: "it.each(['.', 'native/system/packages/entry'," },
+        { file: 'scripts/check-workspace-constraints.spec.ts', from: "it.each(['ui-chat', 'ui-settings-account'])(", to: "it.each(['ui-chat'])(" },
+        { file: 'scripts/oxlint-contract.spec.ts', from: "      ['website', 'website', 'tsconfig.host.json'],\n", to: '' },
+      ]),
+      editCounted(ctx, 'packages/boot/plugin-manager/tests/manager.spec.ts', [
+        ['../../../../apps/desktop/node_modules/pnpm/bin/pnpm.mjs', '../../../../node_modules/pnpm/bin/pnpm.mjs', 3],
+      ]),
+      // Both private tools whose exemption the case reads are deleted.
+      removeCountedTestCases(ctx, 'scripts/check-workspace-constraints.spec.ts', [/exempts private tool %s from release rules/], 1),
+      // The Python manifests are deleted, and THIRD_PARTY_NOTICES.md is not regenerated for the sanitized manifests.
+      removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/python\/sdk\/pyproject\.toml/], 1),
+      removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/stale notices/], 1),
     ),
 })
 

@@ -323,7 +323,9 @@ function removeEmptySuites(sf: SourceFile): void {
     node.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
   const suites = sf.getDescendantsOfKind(SyntaxKind.ExpressionStatement).filter((s) => {
     const expr = s.getExpression()
+    // A suite passes its body as a callback; `describe.mockRestore()` on a spy that is named `describe` does not.
     return Node.isCallExpression(expr) && SUITE_CALL.test(expr.getExpression().getText())
+      && expr.getArguments().some((a) => Node.isArrowFunction(a) || Node.isFunctionExpression(a))
   })
   // Descendants come in document order, so reversing removes inner suites before their parents are tested.
   for (const stmt of suites.reverse()) if (!stmt.wasForgotten() && !hasCase(stmt)) stmt.remove()
@@ -400,4 +402,146 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
     matched += count
   }
   return { changed, matched }
+}
+
+/** Statements in a test-case callback, nested callbacks included, that can read a value: expressions and declarations. */
+function caseStatements(body: Node): Statement[] {
+  return body.getDescendants().filter((n): n is Statement => Node.isExpressionStatement(n) || Node.isVariableStatement(n))
+}
+
+/** Whether `node` contains an identifier (a variable or a property name) whose text is in `names`. */
+function readsAny(node: Node, names: Set<string>): boolean {
+  return node.getDescendantsOfKind(SyntaxKind.Identifier).some((id) => names.has(id.getText()))
+}
+
+/** The function passed as the last argument of a test-case call, which holds its statements. */
+function caseCallback(stmt: Statement): Node | undefined {
+  const expr = Node.isExpressionStatement(stmt) ? stmt.getExpression() : undefined
+  if (!expr || !Node.isCallExpression(expr)) return undefined
+  const last = expr.getArguments().filter((a) => Node.isArrowFunction(a) || Node.isFunctionExpression(a)).at(-1)
+  return last
+}
+
+/**
+ * Inside the test cases of each listed file, removes the statements that read one of `names` (as a variable or as a
+ * property name, such as `b.track`), then the statements that read a variable those removed declarations bound. A
+ * destructured binding of a name left unread is dropped from its pattern; a case left without any `expect` is removed,
+ * and so is a suite left without a case. Code outside test cases, such as the bench that creates the value, is kept.
+ * Every listed file must exist and lose at least one statement, so upstream drift fails the run. `matched` is the
+ * number of removed statements, not counting removed cases.
+ */
+export function removeStatementsUsing(ctx: RepoContext, files: string[], names: string[]): RuleResult {
+  const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true })
+  const changed: string[] = []
+  let matched = 0
+  for (const file of files) {
+    if (!ctx.exists(file)) throw new SanitizeError('no-match', `${file}: missing; expected statements reading ${names.join(', ')}`)
+    let count = 0
+    let next: string
+    try {
+      const sf = project.createSourceFile(`/${file}`, ctx.read(file), { overwrite: true, scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS })
+      const cases = sf.getDescendantsOfKind(SyntaxKind.ExpressionStatement).filter((s) => {
+        const expr = s.getExpression()
+        return Node.isCallExpression(expr) && TEST_CALL.test(expr.getExpression().getText())
+      })
+      for (const testCase of cases) {
+        const body = caseCallback(testCase)
+        if (!body) continue
+        const tainted = new Set(names)
+        let removed = 0
+        for (const stmt of caseStatements(body)) {
+          if (stmt.wasForgotten()) continue
+          if (Node.isVariableStatement(stmt)) {
+            const declarations = stmt.getDeclarations()
+            if (!declarations.some((d) => { const init = d.getInitializer(); return init !== undefined && readsAny(init, tainted) })) continue
+            for (const d of declarations) for (const n of declaratorNames(d)) tainted.add(n)
+          } else if (!readsAny(stmt, tainted)) continue
+          stmt.remove()
+          removed++
+        }
+        if (removed === 0) continue
+        count += removed
+        for (const pattern of body.getDescendantsOfKind(SyntaxKind.ObjectBindingPattern)) {
+          const elements = pattern.getElements()
+          const unread = (name: string) =>
+            names.includes(name) && body.getDescendantsOfKind(SyntaxKind.Identifier).filter((id) => id.getText() === name).length <= 1
+          const kept = elements.filter((e) => e.getPropertyNameNode() !== undefined || !unread(e.getName()))
+          if (kept.length !== elements.length) pattern.replaceWithText(`{ ${kept.map((e) => e.getText()).join(', ')} }`)
+        }
+        if (!body.getDescendantsOfKind(SyntaxKind.Identifier).some((id) => id.getText() === 'expect')) testCase.remove()
+      }
+      if (count > 0) {
+        removeEmptySuites(sf)
+        pruneUnusedImports(sf)
+      }
+      next = sf.getFullText()
+      project.removeSourceFile(sf)
+    } catch (error) {
+      throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (count === 0) throw new SanitizeError('no-match', `${file}: no test-case statement reads ${names.join(', ')}`)
+    ctx.write(file, next)
+    changed.push(file)
+    matched += count
+  }
+  return { changed, matched }
+}
+
+/** One argument to append: to calls or constructions of `callee` that pass exactly `arity` arguments. */
+export interface AppendedArgument {
+  callee: string
+  arity: number
+  /** Source text of the appended argument. */
+  argument: string
+}
+
+/**
+ * Appends arguments to calls (`callee(...)`) and constructions (`new callee(...)`) across the listed files, for each
+ * entry whose callee and argument count match. Every listed file must exist and gain at least one argument, so upstream
+ * drift fails the run. `matched` is the number of extended calls.
+ */
+export function appendCallArgument(ctx: RepoContext, files: string[], entries: AppendedArgument[]): RuleResult {
+  const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true })
+  const changed: string[] = []
+  let matched = 0
+  for (const file of files) {
+    if (!ctx.exists(file)) throw new SanitizeError('no-match', `${file}: missing; expected calls to extend`)
+    let count = 0
+    let next: string
+    try {
+      const sf = project.createSourceFile(`/${file}`, ctx.read(file), { overwrite: true, scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS })
+      const inserts: Array<[at: number, text: string]> = []
+      for (const call of [...sf.getDescendantsOfKind(SyntaxKind.CallExpression), ...sf.getDescendantsOfKind(SyntaxKind.NewExpression)]) {
+        const args = call.getArguments()
+        const entry = entries.find((e) => e.callee === call.getExpression().getText() && e.arity === args.length)
+        // A construction without parentheses has no argument list to extend.
+        if (!entry || !call.getText().endsWith(')')) continue
+        inserts.push(args.length === 0 ? [call.getEnd() - 1, entry.argument] : [args.at(-1)!.getEnd(), `, ${entry.argument}`])
+      }
+      next = sf.getFullText()
+      project.removeSourceFile(sf)
+      // Later positions first, so an insertion never shifts one still to be made.
+      for (const [at, text] of inserts.sort((a, b) => b[0] - a[0])) next = next.slice(0, at) + text + next.slice(at)
+      count = inserts.length
+    } catch (error) {
+      throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (count === 0) throw new SanitizeError('no-match', `${file}: no call to ${entries.map((e) => e.callee).join(', ')} to extend`)
+    ctx.write(file, next)
+    changed.push(file)
+    matched += count
+  }
+  return { changed, matched }
+}
+
+/**
+ * {@link removeTestCases} on one file that must lose exactly `count` cases, so a case upstream added, renamed or
+ * removed fails the run instead of being kept or deleted unseen.
+ */
+export function removeCountedTestCases(ctx: RepoContext, file: string, patterns: RegExp[], count: number): RuleResult {
+  const result = removeTestCases(ctx, [file], patterns)
+  if (result.matched !== count) {
+    throw new SanitizeError('no-match', `${file}: expected ${count} test case(s) matching ${patterns.map(String).join(', ')}, found ${result.matched}`)
+  }
+  return result
 }

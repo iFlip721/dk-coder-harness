@@ -64,6 +64,8 @@ describe('vendor-urls', () => {
 const SDK_LAUNCH = {
   'packages/sdk/client/src/launch.ts': "    ? (dshManifest.bin as Record<string, unknown>).dsh\n  if (bad) throw new Error('@deepseek-ai/dsh declares no dsh executable')\n",
   'packages/sdk/client/tests/launch.spec.ts': "        .toThrow('declares no dsh executable')\n",
+  'packages/bundle/headless/tests/headless.spec.ts': "err: 'dsh: reasoning:\\nx\\ndsh: SERVER: y\\n'\nexpect(err).toMatch(/^dsh: Cannot read properties of null/)\n",
+  'apps/cli/tests/web-agent-shutdown.e2e.ts': 'expect(stderr).not.toMatch(/dsh: fatal|other/u)\n',
 }
 
 describe('rename/command', () => {
@@ -85,6 +87,11 @@ describe('rename/command', () => {
       "    ? (dshManifest.bin as Record<string, unknown>).cdh\n  if (bad) throw new Error('@deepseek-ai/dsh declares no cdh executable')\n",
     )
     expect(read(root, 'packages/sdk/client/tests/launch.spec.ts')).toBe("        .toThrow('declares no cdh executable')\n")
+    // Every diagnostic prefix the headless spec reads, in a string after a newline escape or in a regular expression.
+    expect(read(root, 'packages/bundle/headless/tests/headless.spec.ts')).toBe(
+      "err: 'cdh: reasoning:\\nx\\ncdh: SERVER: y\\n'\nexpect(err).toMatch(/^cdh: Cannot read properties of null/)\n",
+    )
+    expect(read(root, 'apps/cli/tests/web-agent-shutdown.e2e.ts')).toBe('expect(stderr).not.toMatch(/cdh: fatal|other/u)\n')
   })
 
   it('renames every caller of a renamed dsh-<name> bin, leaving package names alone', async () => {

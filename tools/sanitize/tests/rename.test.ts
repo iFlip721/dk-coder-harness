@@ -101,6 +101,8 @@ describe('renameCommands', () => {
     ["'dsh --profile tui'", "'cdh --profile tui'"],
     ["'dsh: warning: x'", "'cdh: warning: x'"],
     ['`dsh: ${message}`', '`cdh: ${message}`'],
+    ["'reasoning\\ndsh: SERVER: x\\n'", "'reasoning\\ncdh: SERVER: x\\n'"],
+    ['`\\ndsh: installation rejected: ${w}`', '`\\ncdh: installation rejected: ${w}`'],
     ['  dsh --profile web', '  cdh --profile web'],
     ['dsh', 'cdh'],
     ['boot the web profile (same as: dsh --profile web)', 'boot the web profile (same as: cdh --profile web)'],
@@ -125,6 +127,7 @@ describe('renameCommands', () => {
     'npx @coder-harness/dsh web',
     'the dsh family',
     "typeof dsh === 'object' && dsh !== null",
+    '{\\n  dsh: {}',
   ]
   for (const same of ['dsh-agent-loop', 'DSH_HOME', '.dsh/', 'dsh.client', '@coder-harness/dsh-x', 'pnpm dsh-foo', ...identifiers])
     it(`unchanged: ${same}`, () => expect(renameCommands(same)).toEqual({ text: same, count: 0 }))
