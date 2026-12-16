@@ -1,0 +1,45 @@
+name: Sync fork with upstream
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # daily, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Runs only in the fork, never if this file reaches upstream.
+    if: github.repository == 'iFlip721/dk-coder-harness'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          # Fine-grained PAT with Contents + Workflows write; GITHUB_TOKEN cannot push workflow file changes.
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/deepseek-ai/deepseek-harness.git
+          git fetch upstream master
+
+      - name: Rebase fork commits onto upstream
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # Replays fork-only commits (including this workflow) on top of upstream.
+          # A conflict fails the job and leaves origin/master untouched.
+          before=$(git rev-parse HEAD)
+          git rebase upstream/master
+          if [ "$(git rev-parse HEAD)" = "$before" ]; then
+            echo "Already up to date."
+            exit 0
+          fi
+          git push --force-with-lease=master:"$before" origin HEAD:master
