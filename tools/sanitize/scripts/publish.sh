@@ -12,6 +12,9 @@
 # 4. Same tree as the tip: print "No changes" and exit 0.
 # 5. Push `sanitize/run-<sha7>`, open a PR into the branch with <file> as its body, merge it with a merge commit
 #    and verify the branch now points at the merge.
+# Before step 1 the tree is checked against the list (scripts/verify-tree.sh): with <dir>/.git its tracked files must be
+# unchanged since gate.sh committed them; an extracted artifact must hold every listed file. Nothing from <dir> is
+# executed, and git hooks are disabled for every git command.
 # --dry-run performs steps 1, 3 and 4 locally (the bootstrap commit is created but not pushed) and prints the
 # network writes it skips; it only reads from the remote.
 set -euo pipefail
@@ -37,12 +40,17 @@ fi
 [ -f "$files" ] || { echo "no staged file list: $files (scripts/stage.sh writes it)" >&2; exit 2; }
 files="$(cd "$(dirname "$files")" && pwd -P)/$(basename "$files")"
 [ -f "$report_md" ] || { echo "no report: $report_md" >&2; exit 2; }
-# D4: the output carries no workflows, and rule 99 removes the sanitizer.
-if [ -e "$out/.github/workflows" ] || [ -e "$out/tools/sanitize" ]; then
-  echo "refusing to publish: $out contains .github/workflows or tools/sanitize" >&2
-  exit 2
-fi
+# D4: the output carries no CI definitions (rule 00 deletes them), and rule 99 removes the sanitizer.
+for refused in .github/workflows .gitlab-ci.yml tools/sanitize; do
+  if [ -e "$out/$refused" ] || [ -L "$out/$refused" ]; then
+    echo "refusing to publish: $out contains $refused" >&2
+    exit 2
+  fi
+done
 out="$(cd "$out" && pwd -P)"
+"$(dirname "${BASH_SOURCE[0]}")/verify-tree.sh" "$out" "$files"
+# No repository hook runs with the push credentials.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
 short="$(printf '%s' "$upstream_sha" | cut -c1-7)"
 run_branch="sanitize/run-$short"
 git_name="${GIT_AUTHOR_NAME:-github-actions[bot]}"
