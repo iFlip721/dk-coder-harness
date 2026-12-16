@@ -131,11 +131,16 @@ tools/sanitize/
     40-remove-deepseek-features.ts
     50-detach-consumers.ts
     60-remove-dead-tests-docs.ts
-    80-rename-paths.ts
-    85-rename-contents.ts
-    86-rename-display-brand.ts
     70-scope-web-only.ts
     75-docker-overlay.ts
+    76-deepseek-leftovers.ts
+    77-deepseek-routes.ts
+    77-feature-copy.ts
+    78-vendor-urls.ts
+    80-rename-paths.ts
+    82-rename-command.ts
+    85-rename-contents.ts
+    86-rename-display-brand.ts
     90-lockfile.ts
     99-self-removal.ts
     allowlist.ts
@@ -144,6 +149,7 @@ tools/sanitize/
     .dockerignore
     compose.yaml
     docker/entrypoint.sh
+  scripts/                # stage.sh, gate.sh, docker-smoke.sh, pack.sh, verify-tree.sh, publish.sh
   tests/                  # vitest: per-rule-type unit tests on fixture trees
 ```
 
@@ -179,22 +185,26 @@ The runner executes phases in a fixed order, and rules within a phase in file th
 
 1. **delete**
    - `00-workflows`: delete `.github/workflows/**`. Also delete upstream-only GitHub metadata that references deleted workflows: `.github/actions/**`, `CODEOWNERS` entries, issue templates naming DeepSeek. The builder confirms the exact list.
-   - `10-remove-telemetry`: delete packages `session/session-telemetry-otel`, `session/session-telemetry`, `telemetry/otel`, `telemetry/host-environment`, `host/product-telemetry-otel`, `client/product-analytics`, `boot/remote-config`, `identity/anonymous-user-id`, and `session/session-log-deepseek`. Remove their `cordis.patch.yml` rows: `base` rows `otel`, `session-telemetry-otel`, `session-log-deepseek`, `plugin-package-inventory-deepseek`; `web-app` rows `desktop-product-telemetry`, `product-analytics`; `sdk-minimal` row `session-log-deepseek`. Delete `docs/subsystems/{session,product}-telemetry*` and the telemetry comment block in `bundle/base/cordis.patch.yml`.
+   - `10-remove-telemetry`: delete packages `session/session-telemetry-otel`, `session/session-telemetry`, `telemetry/otel`, `telemetry/host-environment`, `host/product-telemetry-otel`, `client/product-analytics`, `boot/remote-config`, `identity/anonymous-user-id`, and `session/session-log-deepseek`. Remove their `cordis.patch.yml` rows: `base` rows `otel`, `session-telemetry-otel`, `session-log-deepseek`, `plugin-package-inventory-deepseek`; `web-app` rows `desktop-product-telemetry`, `product-analytics`; `sdk-minimal` row `session-log-deepseek`. Delete `docs/subsystems/{session,product}-telemetry*` and the telemetry comment block in `bundle/base/cordis.patch.yml`. In the detach phase, `telemetry/opt-out-residue` removes the `DSH_TELEMETRY_DISABLED` switch that only disabled the deleted row: `resolveTelemetryPatch` in `app-boot`, the `ProfileContext.telemetryDisabledEnv` field and every value passed for it (including `apps/cli` `profile-boot.ts`), the switch's test, the generated `api-catalog` entries `productAnalytics` and `productTelemetry`, and the package-group README rows of the deleted packages. Environment values that tests and scripts still set for `DSH_TELEMETRY_DISABLED` are inert and kept.
    - `20-remove-desktop`: delete `apps/desktop`, `apps/desktop-host`, `apps/desktop-publisher`, and `cua-helper` packaging and signing material that exists only for Desktop. Remove Desktop-only bundle rows (anything gated on `profileContext.name === 'desktop'`) and Desktop entries in `scripts/` gates and the root `package.json` scripts (`dev:desktop`, `start:desktop`, Makefile targets).
    - `30-remove-deepseek-provider`: delete `llm/llm-deepseek`, `llm/llm-deepseek-account`, `llm/llm-deepseek-api-key`, `llm/deepseek-llm-api-extensions`, `llm/plugin-package-inventory-deepseek`, `account/deepseek-account`, `account/deepseek-auth`, `account/deepseek-chat-import`. Remove their rows, including `agent-default-model`'s `provider: deepseek-official` / `model: deepseek-flash` config (C4). The builder checks the plugin's schema: optional fields are removed; required fields (the current schema) are set to empty strings and the row is kept. Removing the row left the `agentDefaultModel` service unprovided, so the session and model settings controllers never activated and the Web app could not create a Session. With empty strings a Session is created, and a turn without a model selection fails with the agent's "no provider/model" error.
    - `40-remove-deepseek-features`: delete `web/web-deepseek-api`, `web/web-search-deepseek`, `experimental/speech-to-text-deepseek`, `experimental/text-to-speech-deepseek`, the voice-input and read-aloud client UIs whose only cloud backends are those speech packages, and the `experimental/translator` DeepSeek provider (`src/deepseek.ts` and its registration). Remove settings UI that exists only for these: `client/ui-settings-account`, `client/ui-account-notifications`, and the DeepSeek sections of `ui-settings-models` and `ui-settings-web-search`.
 2. **detach**
    - `50-detach-consumers`: for every deleted package, drop it from every `package.json` dependency section, `tsconfig` reference and path, `pnpm-workspace.yaml` override, `scripts/*` policy list (`plugin-entry-existing-exports.ts`, `package-dependency-policy.ts`, `product-package-policy.ts`, `optional-bundles.spec.ts`, and others), `util/official-bundles` list, and cordis row. Then run tsEdit over the remaining consumers named in the inventory (`api/remotes`, `sdk/server`, `test-support/llm-replay`, the 11 product-analytics client callers, `command-feedback`'s anonymous-id import) to remove imports and usages. Also filter DeepSeek out of `llm-pi-ai`: drop the `'deepseek'` entry from `src/provider-data.generated.ts` and the DeepSeek branches in `llm-pi-ai` and `llm-retry` source, so DeepSeek cannot be selected as a provider (D2).
    - `60-remove-dead-tests-docs`: delete tests, fixtures and snapshots that import deleted packages or need `DEEPSEEK_API_KEY` (C6), and docs and Agent Notes whose subject is a deleted feature (for example `docs/deepseek-llm-api-wire-extensions.md`, `.agents/notes/**/*deepseek*`).
-   - `70-scope-web-only`: delete the C7 deliverables and remove them from `pnpm-workspace.yaml`, root `package.json` scripts, the Makefile, and `scripts/` gates.
-   - `75-docker-overlay`: copy `tools/sanitize/overlay/**` into the tree root. This runs before renaming, but overlay files are written in Coder-Harness terms already.
-   - `78-vendor-urls`: before any rename, every remaining URL whose host is `deepseek.com`, `*.deepseek.com`, `deepseeksvc.com` or `*.deepseeksvc.com` is handled by an explicit entry. A link to upstream's repository or docs is rewritten to `https://github.com/iFlip721/dk-coder-harness`. A link to a DeepSeek service or doc page is deleted together with the UI string or config that holds it. A run that finds a vendor URL with no entry fails. This stops the rename from turning `api.deepseek.com` into an unowned `api.coder-harness.com`.
+   - `70-scope-web-only` (delete phase): delete the C7 deliverables and remove them from `pnpm-workspace.yaml`, root `package.json` scripts, the Makefile, and `scripts/` gates. It also deletes the Python CI leftovers `.gitlab-ci.yml` and `scripts/fixtures/python-*.mjs`. `scripts/build-exe-for-python-sdk-staging.ts` stays because `scripts/build-exe-for-ssh-helper.ts` and `scripts/executable-packaging.spec.ts` import its staging helpers.
+   - `75-docker-overlay`: copy `tools/sanitize/overlay/**` into the tree root. This runs before renaming, but overlay files are written in Coder-Harness terms already. `docker/run-docs` replaces the README "Run from `npm`" sections (English and Chinese) with Docker compose steps, points the clone instructions at the fork's `dk-coder-harness` directory, and replaces the upgrade guide's `npm install` step, because the fork publishes no npm packages.
+   - `76-deepseek-leftovers`: remove what the deleted DeepSeek packages left in surviving code: dead files, stale baselines, generated catalog entries, runtime defaults and branches naming deleted provider routes, a README citation, and external model ids.
+   - `77-deepseek-routes`: remove the account route, the web search routes of the deleted providers, the paid copy of CoT translation, route docs, account e2e scenarios, and move the `llm-pi-ai` tests off the DeepSeek provider.
+   - `77-feature-copy`: `leftovers/web-search-settings` strips the DeepSeek Search/Fetch API, server-side search, billing, account and API-key controls from `ui-settings-web-search`, with its `web-deepseek-api` and `web-search-deepseek` namespaces, locale keys, tests and README text; the page keeps the two provider menus over `web`. `leftovers/account-feature-copy` rewords voice input sign-in, API key, balance and top-up copy and the voice-input bundle descriptions for any registered cloud recognition provider, drops the model picker's `provider.account` name and the models page's `onboardingDescription`, and removes the welcome notice's desktop-app sentence and the test expectations that read it.
+   - `78-vendor-urls`: before any rename, every remaining URL whose host is `deepseek.com`, `*.deepseek.com`, `deepseeksvc.com` or `*.deepseeksvc.com` is handled by an explicit entry. A link to upstream's repository or docs is rewritten to `https://github.com/iFlip721/dk-coder-harness`, and so is an organization-only link such as the web fetcher's User-Agent contact URL `https://github.com/deepseek-ai`. A link to a DeepSeek service or doc page is deleted together with the UI string or config that holds it. A run that finds a vendor URL with no entry fails. This stops the rename from turning `api.deepseek.com` into an unowned `api.coder-harness.com`.
 3. **rename-paths**
    - `80-rename-paths`: rename remaining path segments per the rename map.
-   - `82-rename-command`: rename the `dsh` executable to `cdh`: the `bin` key in `apps/cli/package.json`, the root `package.json` script `dsh` (so `pnpm cdh ...` works), and other `bin` entries named `dsh` or `dsh-*` (for example `dsh-pack-vfs-image` becomes `cdh-pack-vfs-image`). Rewrite command invocations wherever they appear (docs, READMEs, scripts, Makefile, help and usage strings, error messages, locale files, cordis.yml comments). The rule matches `dsh` only as a command token: at the start of a command line or after `pnpm `, `npx `, `$ `, a backtick or a quote, and followed by a space and a subcommand or flag, or by the end of the token. It never matches `dsh-<package>`, `DSH_`, `.dsh/`, `@coder-harness/dsh-` or `dsh.client`. A second audit fails on any remaining command-style `dsh ` invocation.
+
 4. **rename-contents**
+   - `82-rename-command` (rename-contents phase, before `85`): rename the `dsh` executable to `cdh`: the `bin` key in `apps/cli/package.json`, the root `package.json` script `dsh` (so `pnpm cdh ...` works), and other `bin` entries named `dsh` or `dsh-*` (for example `dsh-pack-vfs-image` becomes `cdh-pack-vfs-image`). Rewrite command invocations wherever they appear (docs, READMEs, scripts, Makefile, help and usage strings, error messages, locale files, cordis.yml comments). The rule matches `dsh` only as a command token: at the start of a command line or after `pnpm `, `npx `, `$ `, a backtick or a quote, and followed by a space and a subcommand or flag, or by the end of the token. It never matches `dsh-<package>`, `DSH_`, `.dsh/`, `@coder-harness/dsh-` or `dsh.client`. A second audit fails on any remaining command-style `dsh ` invocation.
    - `85-rename-contents`: ordered textReplace across all text files except allowlisted paths and binary files.
-   - `86-rename-display-brand`: the `DSH` display brand (an abbreviation of "DeepSeek Harness") becomes `Coder-Harness` through exact, fail-loud edits of display strings only: the `apps/web/index.html` `<title>` and `apple-mobile-web-app-title`, the `short_name` in `apps/web/public/manifest.webmanifest`, the default title in `apps/web/vite.config.ts`, `brand.localBuild` in each `packages/client/locale` locale, the experimental LiveShare display keys (`viewer.picker.version`, `dialog.hostUnavailable`, `dialog.ownerStateHeld`) and skill-badge component titles, and the test expectations that read them (the built-boot and pwa-manifest e2e tests, the sidebar snapshot and sidebar-root spec, and the LiveShare and skill-badge specs). Edits whose occurrence count is fixed require that exact count. Identifiers C3 keeps (`dsh-` package prefix, `DSH_*`, `.dsh/`, `dsh.client`) are never matched.
+   - `86-rename-display-brand`: the `DSH` display brand (an abbreviation of "DeepSeek Harness") becomes `Coder-Harness` through exact, fail-loud edits of display strings only: the `apps/web/index.html` `<title>` and `apple-mobile-web-app-title`, the `short_name` in `apps/web/public/manifest.webmanifest`, the default title in `apps/web/vite.config.ts`, `brand.localBuild` in each `packages/client/locale` locale, the experimental LiveShare display keys (`viewer.picker.version`, `dialog.hostUnavailable`, `dialog.ownerStateHeld`) and skill-badge component titles, and the test expectations that read them (the built-boot and pwa-manifest e2e tests, the sidebar snapshot and sidebar-root spec, and the LiveShare and skill-badge specs). It then replaces every display `DSH` (`\bDSH\b` not followed by `_`, `-` or a `.` that starts an identifier, so a sentence-final `DSH.` is renamed) in the values of locale files (`**/locales.ts`, `**/locales/*.ts`, `**/locale/*.json`, `**/*.i18n.yaml`): string and template literals in TypeScript (never property keys or import specifiers), JSON string values (never keys), and YAML values (never keys or comments). It requires at least one such value. Edits whose occurrence count is fixed require that exact count. Identifiers C3 keeps (`dsh-` package prefix, `DSH_*`, `.dsh/`, `dsh.client`) are never matched.
 5. **finalize**
    - `90-lockfile`: delete `pnpm-lock.yaml` entries for deleted importers by running `pnpm install --lockfile-only` after the sanitizer. The rule only flags that this step is needed; the regeneration needs pnpm and the network, so `scripts/stage.sh` runs it after a successful CLI run (and the workflow runs the same step). `scripts/gate.sh` and the Dockerfile do not refresh the lockfile: they install with `--frozen-lockfile`, which checks the staged lockfile.
    - `99-self-removal`: the sanitized tree never contains `tools/sanitize/`, `sync-upstream.yml` or `sanitize.yml`.
@@ -217,7 +227,7 @@ Applied in this order (longest and most specific first), case-preserving:
 | remaining `deepseek` | `coder-harness` in kebab contexts; `coderHarness` / `coder_harness` per surrounding identifier style |
 | remaining `DEEPSEEK` | `CODER_HARNESS` |
 | `深度求索` (Chinese name, in 12 files) | `Coder-Harness` |
-| `DSH` display brand (rule `86-rename-display-brand`, listed display strings only) | `Coder-Harness` |
+| `DSH` display brand (rule `86-rename-display-brand`, listed display strings and locale values) | `Coder-Harness` |
 
 Identifier-safe replacement: inside an identifier, the replacement must stay a valid identifier, so `deepseekAccount` becomes `coderHarnessAccount` and `DeepSeekFileStore` becomes `CoderHarnessFileStore`. In kebab or prose contexts the hyphenated form is used. The rename rule classifies each match by its surrounding characters.
 
@@ -237,7 +247,15 @@ The residual audit (`audit.ts`) fails on any case-insensitive `deep[\s_-]?seek` 
 
 Every allowlist entry is a path plus a pattern, and must match at least once (stale entries fail the run).
 
-A second audit fails on any URL host matching `deepseek`, `deepseeksvc` or `coder-harness.com` (catching a vendor URL that slipped through and got renamed).
+A second audit fails on any URL host matching `deepseek`, `deepseeksvc` or `coder-harness.com` (catching a vendor URL that slipped through and got renamed), and on renamed upstream links `github.com/coder-harness` or `github.com:coder-harness` and `coder-harness.github.io`.
+
+Further audits, each reported with its kind:
+
+- `feature`: `Coder-Harness` followed by `account`, `API key`, `Search API`, `Fetch API`, `server-side search`, `balance`, `cloud recognition` or `official`, in `packages/**/src/**` and `**/locale/**`: copy selling a deleted DeepSeek feature.
+- `install`: `npx`, `npm i`, `npm install`, `pnpm add` or `pnpm dlx` (optionally `-g`) of an `@coder-harness/` package outside `snapshots/`: the fork publishes no npm packages.
+- `brand`: a display `DSH` left in a locale file covered by rule 86.
+
+`sanitize --root <dir> --audit-only <paths>` runs the audits on the listed files of an existing tree without any rule; `scripts/stage.sh` uses it on the refreshed `pnpm-lock.yaml` before it writes the file list. A partial scan reports no stale allowlist entries.
 
 ### Persisted data identifiers
 
@@ -258,19 +276,25 @@ The builder verifies how the product sandbox (Landlock on Linux) behaves in an u
 
 `.github/workflows/sanitize.yml` lives on `master` only.
 
-Triggers: `workflow_run` on successful completion of "Sync fork with upstream", plus `workflow_dispatch`. Concurrency group `sanitize`; a new run waits for the previous one.
+Triggers: `workflow_run` on successful completion of "Sync fork with upstream", plus `workflow_dispatch`. Concurrency group `sanitize`; a new run waits for the previous one. The workflow and both jobs have only `contents: read`; `SYNC_TOKEN` is the only credential that writes.
 
-Steps:
+**build job** (never sees `SYNC_TOKEN`):
 
-1. Check out `master` (full history) with `SYNC_TOKEN` (needed to push and merge, and so that the PR merge is attributed to a token that may push to the protected branch).
-2. Set up Node 24.22.3+ and pnpm 11.28.5.
-3. `pnpm install --ignore-workspace --frozen-lockfile` in `tools/sanitize`, then run its unit tests.
-4. Copy the working tree, excluding `.git`, to `$RUNNER_TEMP/out`, and run `tsx tools/sanitize/src/cli.ts --root $RUNNER_TEMP/out --report $RUNNER_TEMP/report.json`. A non-zero exit fails the job.
-5. In `$RUNNER_TEMP/out`: `pnpm install --lockfile-only`, then `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run build`. Then `docker build -t coder-harness:ci .` and a smoke test: run the container, wait for the healthcheck, fetch `/` and check for the app shell, and grep the container's network log for no egress (see below). Any failure fails the job (G5, G7) and uploads the report and logs as an artifact.
-   - **Egress check:** the smoke container runs on a Docker network with no outbound route (`--network` internal) and must still start and serve. A startup that blocks on, or logs failures reaching, an external host fails the gate. This is a runtime backstop for the static audit.
-6. Snapshot commit. **Bootstrap (D7):** if `sanitize/coder-harness` shares history with `master` (`git merge-base` succeeds), the run first creates an orphan root commit containing only a `README.md` that states the branch is generated, and force-pushes it with `--force-with-lease` against the branch's current SHA. This happens once. Then check out `sanitize/coder-harness` into a worktree, replace its entire tree with `$RUNNER_TEMP/out` (`git rm -rq . && cp -a out/. . && git add -A`), and commit on a new branch `sanitize/run-<master-short-sha>`. The commit message carries the upstream SHA and the report summary. If the tree is unchanged, stop successfully with no PR.
-7. Push the run branch and open a PR into `sanitize/coder-harness` with the Markdown report as the body (via `gh` with `SYNC_TOKEN`).
-8. Merge the PR (`gh pr merge --merge --delete-branch`) and verify that `sanitize/coder-harness` now points at the merge.
+1. Check out `master` (full history) with `persist-credentials: false`, so code run from the checkout or the staged tree cannot reuse a token.
+2. Resolve the upstream SHA: add `upstream` (`deepseek-ai/deepseek-harness`), fetch its `master`, and take `git merge-base HEAD upstream/master`. The job exports it as the `upstream-sha` output.
+3. Set up Node 24.22.3+ and pnpm 11.28.5. In `tools/sanitize`: `pnpm install --ignore-workspace --frozen-lockfile`, `pnpm test`, `pnpm typecheck`.
+4. `scripts/stage.sh $OUT --upstream-sha <sha>`: archive `HEAD`, run the sanitizer, refresh the lockfile, audit it, and write the NUL-separated file list `$OUT.files`. `stage.sh` refuses to run while `tools/sanitize` has uncommitted or untracked changes, because the archive would not contain them (`STAGE_ALLOW_DIRTY_SANITIZER=1` downgrades the refusal to a warning for local iteration).
+5. `scripts/gate.sh $OUT`: install with `--frozen-lockfile`, typecheck and build.
+6. Free runner disk space (remove preinstalled SDKs, prune Docker) and fail when less than 20 GB is free, then `scripts/docker-smoke.sh`: build the image and run it on an internal Docker network with no outbound route; it must start, pass its healthcheck and serve the app shell (egress check).
+7. `scripts/pack.sh $OUT <dir>`: `verify-tree.sh` checks the tree against `$OUT.files`, then a tarball of exactly the listed files is uploaded as the `sanitized-tree` artifact with the file list and report. The report and logs are uploaded on failure too.
+
+**publish job** (`needs: build`):
+
+1. Check out `master` (full history) with `SYNC_TOKEN`.
+2. Download the artifact and extract it into a fresh directory with `tar -x --no-same-owner`. Nothing from the artifact is executed, and the job runs no `pnpm`, `node` or Docker.
+3. Run `scripts/publish.sh` from the checkout with `GH_TOKEN=SYNC_TOKEN` and the build job's upstream SHA. `publish.sh` refuses a tree containing `.github/workflows`, `.gitlab-ci.yml` or `tools/sanitize`, runs `verify-tree.sh` (for a tree with a `.git`, tracked files must be unchanged and equal the list; otherwise every listed file must exist), and disables git hooks.
+4. Snapshot commit. **Bootstrap (D7):** if `sanitize/coder-harness` is missing or shares history with `master`, it pushes an orphan root commit containing only a `README.md` that states the branch is generated, with `--force-with-lease` against the branch's observed SHA. Then it commits the listed files, through a temporary index, on top of `sanitize/coder-harness` as `sanitize/run-<upstream-short-sha>` (a later run for the same upstream SHA overwrites it with a lease and reuses its open PR); the message carries the upstream SHA and the report summary. If the tree is unchanged, it stops successfully with no PR.
+5. Push the run branch with a lease, reuse or open a PR into `sanitize/coder-harness` with the Markdown report as the body, wait until it is mergeable, merge it (`gh pr merge --merge --delete-branch`), and verify that `sanitize/coder-harness` now points at the merge. `publish.sh --dry-run` stops before any push.
 
 Because each snapshot replaces the whole tree, there are never merge conflicts, and `sanitize/coder-harness`'s history is one merge per upstream change. Anything committed to `sanitize/coder-harness` by hand is overwritten by the next run, by design.
 
