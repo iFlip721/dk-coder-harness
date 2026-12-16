@@ -25,3 +25,11 @@ export interface Rule {
 export function defineRule(rule: Rule): Rule {
   return rule
 }
+
+/** Combines rule results: sorted unique `changed` paths and the summed `matched` count. */
+export function mergeResults(...results: RuleResult[]): RuleResult {
+  return {
+    changed: [...new Set(results.flatMap((r) => r.changed))].sort(),
+    matched: results.reduce((n, r) => n + r.matched, 0),
+  }
+}

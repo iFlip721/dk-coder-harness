@@ -3,8 +3,9 @@ import type { Node } from 'yaml'
 import { deleteWorkspacePackages, removeRootScripts } from '../src/helpers/json.ts'
 import { replaceText } from '../src/helpers/text.ts'
 import { parseYaml, removeCordisRows } from '../src/helpers/yaml.ts'
+import { SanitizeError } from '../src/context.ts'
 import type { RepoContext } from '../src/context.ts'
-import { defineRule } from '../src/rule.ts'
+import { defineRule, mergeResults } from '../src/rule.ts'
 
 const WEB_APP_ROWS = 'packages/bundle/web-app/cordis.patch.yml'
 const DESKTOP_ONLY = `ctx.get('profileContext')?.name !== 'desktop'`
@@ -60,10 +61,11 @@ export const deleteDesktopApps = defineRule({
       const removed = removeMakeTargets(text, ['desktop', 'dev-desktop'])
       return { text: removed.text.replace(', the Desktop launcher accepts none.', '.'), count: removed.count }
     })
-    return {
-      changed: [...new Set([...pkgs.changed, ...scripts.changed, ...hostBuild.changed, ...make.changed])].sort(),
-      matched: pkgs.matched + scripts.matched + hostBuild.matched + make.matched,
+    const hostScript = (JSON.parse(ctx.read('package.json')) as { scripts?: Record<string, string> }).scripts?.['build:lib:host']
+    if (hostScript?.includes('dsh-desktop')) {
+      throw new SanitizeError('no-match', `build:lib:host still references dsh-desktop: ${hostScript}`, 'desktop/delete')
     }
+    return mergeResults(pkgs, scripts, hostBuild, make)
   },
 })
 

@@ -1,8 +1,7 @@
 import { deletePaths } from '../src/helpers/paths.ts'
 import { deleteWorkspacePackages } from '../src/helpers/json.ts'
 import { removeCordisRows } from '../src/helpers/yaml.ts'
-import type { RuleResult } from '../src/rule.ts'
-import { defineRule } from '../src/rule.ts'
+import { defineRule, mergeResults } from '../src/rule.ts'
 
 /** Packages that send telemetry or identity data to DeepSeek endpoints, with the packages that feed them. */
 const TELEMETRY_PACKAGES = [
@@ -17,13 +16,6 @@ const TELEMETRY_PACKAGES = [
   'packages/session/session-log-deepseek',
 ]
 
-function merge(results: RuleResult[]): RuleResult {
-  return {
-    changed: [...new Set(results.flatMap((r) => r.changed))].sort(),
-    matched: results.reduce((n, r) => n + r.matched, 0),
-  }
-}
-
 export const deleteTelemetryPackages = defineRule({
   id: 'telemetry/delete-packages',
   phase: 'delete',
@@ -36,7 +28,7 @@ export const removeTelemetryRows = defineRule({
   phase: 'delete',
   description: 'Remove telemetry rows from the base, web-app and sdk-minimal bundles and the dsh-badge fixture',
   apply: (ctx) =>
-    merge([
+    mergeResults(
       removeCordisRows(ctx, 'packages/bundle/base/cordis.patch.yml', {
         id: ['otel', 'session-telemetry-otel', 'session-log-deepseek', 'plugin-package-inventory-deepseek'],
       }),
@@ -47,7 +39,7 @@ export const removeTelemetryRows = defineRule({
         id: ['session-log-deepseek'],
       }),
       removeCordisRows(ctx, 'apps/cli/tests/fixtures/dsh-badge/cordis.yml', { id: ['session-telemetry-otel'] }),
-    ]),
+    ),
 })
 
 export const deleteTelemetryDocs = defineRule({
