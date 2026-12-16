@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,5 +49,25 @@ describe('publish.sh snapshot', () => {
     const tree = git(work, 'ls-tree', '-r', '--name-only', commit).split('\n')
     expect(tree).toEqual(['.gitignore', 'package.json', 'snapshots/app.local'])
     expect(git(work, 'branch', '--list', 'sanitize/run-*')).toBe('')
+  })
+
+  it('treats listed names literally: a bracketed name does not pull in an unlisted sibling', () => {
+    const { work, out } = fixture({ 'package.json': '{}\n', 'routes/[id].ts': 'a\n', 'routes/i.ts': 'b\n' }, ['package.json', 'routes/[id].ts'])
+    const log = execFileSync(publish, ['--out', out, '--report-md', `${out}.report.md`, '--upstream-sha', 'abcdef1234', '--dry-run'], {
+      cwd: work,
+      encoding: 'utf8',
+    })
+    const commit = /snapshot commit (\w+) for/.exec(log)![1]!
+    expect(git(work, 'ls-tree', '-r', '--name-only', commit).split('\n')).toEqual(['package.json', 'routes/[id].ts'])
+  })
+})
+
+describe('stage.sh file list', () => {
+  it('removes a stale list when the CLI fails', () => {
+    const out = join(mkdtempSync(join(tmpdir(), 'stage-')), 'out')
+    writeFileSync(`${out}.files`, './old\0')
+    const stage = fileURLToPath(new URL('../scripts/stage.sh', import.meta.url))
+    expect(() => execFileSync(stage, [out, '--bogus'], { stdio: 'pipe' })).toThrow()
+    expect(existsSync(`${out}.files`)).toBe(false)
   })
 })
