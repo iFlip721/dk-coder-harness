@@ -38,6 +38,14 @@ describe('sanitize workflow', () => {
     expect(runs).not.toContain('publish.sh')
   })
 
+  it('prepares the bubblewrap sandbox the unit tests need before the gate runs them', () => {
+    const steps = workflow.jobs.build!.steps.map((s) => s.run ?? '')
+    const prepare = steps.findIndex((run) => run.includes('scripts/prepare-ci-bubblewrap.sh'))
+    const gate = steps.findIndex((run) => run.includes('gate.sh'))
+    expect(prepare).toBeGreaterThan(-1)
+    expect(prepare).toBeLessThan(gate)
+  })
+
   it('publishes from a fresh checkout without installing or running anything from the artifact', () => {
     const publish = workflow.jobs.publish!
     expect(publish.needs).toBe('build')
