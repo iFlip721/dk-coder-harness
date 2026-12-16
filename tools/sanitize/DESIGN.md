@@ -9,7 +9,7 @@ Date: 2026-12-15. Status: draft for approval (builder check done).
 1. carries no DeepSeek branding or DeepSeek-specific functionality, and
 2. sends no telemetry, analytics, tracking, update checks, remote-config requests or session-log uploads to any vendor endpoint.
 
-3. is a **Web-only product, hosted in a Docker container**: the browser client served by `dsh web`.
+3. is a **Web-only product, hosted in a Docker container**: the browser client served by `cdh web` (upstream's `dsh web`).
 
 It must stay current with upstream automatically. Hand-maintaining about 90,000 name references and the removal of entire subsystems is not feasible, so the transformation is code: a deterministic, extensible TypeScript sanitizer that a GitHub Actions workflow runs against each upstream sync.
 
@@ -29,8 +29,8 @@ It must stay current with upstream automatically. Hand-maintaining about 90,000 
 - Supplying a default model. Coder-Harness ships "bring your own provider": `llm-pi-ai` stays mounted and dormant until the user configures a provider in settings.
 - Any feature work. That happens on `build/coder-harness`, which this workflow never touches.
 - Publishing packages to npm or producing release artifacts. Pushing the Docker image to a registry is also out of scope (D9).
-- The interactive CLI/TUI, ACP, SDK and Python surfaces as products. `apps/cli` stays only because it hosts `dsh web`.
-- Renaming the `dsh` CLI command or the `DSH_*` environment variables. They abbreviate the old name but do not contain it.
+- The interactive CLI/TUI, ACP, SDK and Python surfaces as products. `apps/cli` stays only because it hosts `cdh web`.
+- Renaming the `DSH_*` environment variables, the `.dsh/` directories, or the `dsh-` package-name prefix. They abbreviate the old name but do not contain it. (The `dsh` command itself is renamed: D10.)
 
 ## Anti-goals (failure even if it "works")
 
@@ -77,17 +77,18 @@ Owner's decisions:
 - D7. `sanitize/coder-harness` restarts with fresh history: no upstream commits are reachable from it.
 - D8. `sanitize/coder-harness` has no branch protection; the workflow's gates are the only check before merge.
 - D9. The Docker image is built and smoke-tested but not pushed to a registry.
+- D10. The `dsh` command is renamed to `cdh`.
 
 Builder's calls, made by Claude and open to correction:
 
 - C1. The Desktop app (`apps/desktop`, `apps/desktop-host`, `apps/desktop-publisher`) is deleted. Its welcome flow, sign-in, account notifications, analytics relay, auto-update and mandatory-update policy are all DeepSeek-dependent (D5). Coder-Harness ships the CLI and the Web app.
 - C2. The npm scope `@deepseek-ai/` is renamed to `@coder-harness/`; package names keep their `dsh-` prefix (`@coder-harness/dsh-agent-loop`).
-- C3. `dsh` and `DSH_*` are kept (see non-goals).
+- C3. D10 covers commands only: the executable names and every place a command is invoked or shown to the user. `DSH_*`, `.dsh/` and the `dsh-` package prefix stay (see non-goals).
 - C4. Bring your own provider; no default model.
 - C5. Each run builds a whole snapshot rather than merging incrementally (see [workflow](#workflow)).
 - C6. Upstream test suites that cannot run without DeepSeek are deleted rather than left failing, so the tree has no dead tests. The workflow gate is install + typecheck + build (G5) + Docker image build and smoke test (G7).
 - C7. Separate deliverables the Web image does not need are deleted: `python/` (Python SDK and runtime), `website/` (docs site), `apps/plugin-market-generator`, and the Python and exe CI material. Anything the Web build needs, directly or through workspace dependencies, stays, including `native/` if the sandbox needs it. Less surface means fewer renames and fewer upstream breakages.
-- C8. The container runs `dsh web --host 0.0.0.0 --port 3080` with the existing token authentication, and `--trusted-host` values come from an environment variable. No code changes; configuration only.
+- C8. The container runs `cdh web --host 0.0.0.0 --port 3080` with the existing token authentication, and `--trusted-host` values come from an environment variable. No code changes; configuration only.
 
 ## Removal inventory
 
@@ -189,6 +190,7 @@ The runner executes phases in a fixed order, and rules within a phase in file th
    - `78-vendor-urls`: before any rename, every remaining URL whose host is `deepseek.com`, `*.deepseek.com`, `deepseeksvc.com` or `*.deepseeksvc.com` is handled by an explicit entry. A link to upstream's repository or docs is rewritten to `https://github.com/iFlip721/dk-coder-harness`. A link to a DeepSeek service or doc page is deleted together with the UI string or config that holds it. A run that finds a vendor URL with no entry fails. This stops the rename from turning `api.deepseek.com` into an unowned `api.coder-harness.com`.
 3. **rename-paths**
    - `80-rename-paths`: rename remaining path segments per the rename map.
+   - `82-rename-command`: rename the `dsh` executable to `cdh`: the `bin` key in `apps/cli/package.json`, the root `package.json` script `dsh` (so `pnpm cdh ...` works), and other `bin` entries named `dsh` or `dsh-*` (for example `dsh-pack-vfs-image` becomes `cdh-pack-vfs-image`). Rewrite command invocations wherever they appear (docs, READMEs, scripts, Makefile, help and usage strings, error messages, locale files, cordis.yml comments). The rule matches `dsh` only as a command token: at the start of a command line or after `pnpm `, `npx `, `$ `, a backtick or a quote, and followed by a space and a subcommand or flag, or by the end of the token. It never matches `dsh-<package>`, `DSH_`, `.dsh/`, `@coder-harness/dsh-` or `dsh.client`. A second audit fails on any remaining command-style `dsh ` invocation.
 4. **rename-contents**
    - `85-rename-contents`: ordered textReplace across all text files except allowlisted paths and binary files.
 5. **finalize**
@@ -244,7 +246,7 @@ Multi-stage `Dockerfile`, Node 24 base (Debian slim, because native addons and t
 
 1. **build** stage: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build:artifacts` (or the narrower filter that builds `apps/cli` + `apps/web` and their dependencies; the builder measures both).
 2. **runtime** stage: copy the built workspace (`pnpm deploy --prod` for `apps/cli` if it produces a working tree, otherwise the pruned build output), run as a non-root user, `EXPOSE 3080`, `HEALTHCHECK` against the web server, and `ENTRYPOINT ["docker/entrypoint.sh"]`.
-3. `entrypoint.sh` runs `dsh web --host 0.0.0.0 --port ${PORT:-3080} --no-open`, adding one `--trusted-host` per comma-separated `CODER_HARNESS_TRUSTED_HOSTS` entry.
+3. `entrypoint.sh` runs `cdh web --host 0.0.0.0 --port ${PORT:-3080} --no-open`, adding one `--trusted-host` per comma-separated `CODER_HARNESS_TRUSTED_HOSTS` entry.
 4. Volumes: the harness home (`DSH_HOME`, holding sessions, settings and credentials) and a `/workspace` directory for user projects.
 
 The builder verifies how the product sandbox (Landlock on Linux) behaves in an unprivileged container, and documents any required `--security-opt` or capability in `compose.yaml`. Disabling the sandbox is not an acceptable fix.
