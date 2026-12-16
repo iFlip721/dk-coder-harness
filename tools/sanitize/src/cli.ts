@@ -13,6 +13,22 @@ function usage(message: string): never {
   throw new SanitizeError('usage', message)
 }
 
+/**
+ * Audits only `paths` (comma-separated, repo-relative) under `root` with the shipped allowlist and runs no rules; stage.sh
+ * uses it for the lockfile it refreshes after the sanitize run. Stale allowlist entries are not reported for a partial scan.
+ */
+function auditOnly(root: string, paths: string[]): void {
+  if (paths.length === 0) usage('--audit-only needs at least one path')
+  const ctx = RepoContext.load(root)
+  const missing = paths.filter((p) => !ctx.exists(p))
+  if (missing.length > 0) usage(`--audit-only: not found: ${missing.join(', ')}`)
+  const audit = runAudits(ctx, allowlist, { paths })
+  if (!audit.ok) {
+    const listed = audit.hits.map((h) => `${h.path}:${h.line} (${h.kind}): ${h.text.trim().slice(0, 160)}`)
+    throw new SanitizeError('audit', `audit failed: ${audit.hits.length} hits\n${listed.join('\n')}`)
+  }
+}
+
 async function main(): Promise<void> {
   let values
   try {
@@ -24,6 +40,7 @@ async function main(): Promise<void> {
         until: { type: 'string' },
         only: { type: 'string' },
         'upstream-sha': { type: 'string' },
+        'audit-only': { type: 'string' },
       },
       strict: true,
     }))
@@ -33,6 +50,13 @@ async function main(): Promise<void> {
   if (!values.root) usage('--root <dir> is required')
   if (values.until !== undefined && !PHASES.includes(values.until as Phase)) {
     usage(`--until must be one of: ${PHASES.join(', ')}`)
+  }
+  if (values['audit-only'] !== undefined) {
+    if (values.rules !== undefined || values.until !== undefined || values.only !== undefined) {
+      usage('--audit-only cannot be combined with --rules, --until or --only')
+    }
+    auditOnly(values.root, values['audit-only'].split(',').filter(Boolean))
+    return
   }
   // `--rules <module>` swaps the rule set (tests use it); the default is the shipped catalog.
   const rulesUrl = values.rules ? pathToFileURL(resolve(values.rules)).href : new URL('../rules/index.ts', import.meta.url).href

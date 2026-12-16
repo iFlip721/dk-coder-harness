@@ -76,6 +76,64 @@ describe('runAudits', () => {
     expect(r.hits).toEqual([{ path: 'notes.md', line: 1, text: 'a one-shot `KEY=… dsh` overrides it', kind: 'command' }])
   })
 
+  it('renamed upstream organization and docs-site links are url hits; the fork URL is not', () => {
+    const r = audit({
+      'a.ts': "const UA = 'x (+https://github.com/coder-harness)'\n",
+      'b.md': 'git@github.com:coder-harness/x.git\nhttps://coder-harness.github.io/coder-harness/\nhttps://github.com/iFlip721/dk-coder-harness\n',
+    })
+    expect(r.hits.map((h) => `${h.path}:${h.line}:${h.kind}`)).toEqual(['a.ts:1:url', 'b.md:1:url', 'b.md:2:url'])
+  })
+
+  it('renamed DeepSeek-only feature copy is a feature hit in package source and locale files only', () => {
+    const r = audit({
+      'packages/a/src/client/locales.ts': "  x: 'Signed-in Coder-Harness account',\n  y: 'Coder-Harness Search API',\n",
+      'packages/b/locale/en.json': '{ "d": "cloud recognition through a Coder-Harness API key" }\n',
+      'packages/c/src/types.ts': '/** the Coder-Harness server-side search count */\n',
+      'packages/a/tests/a.spec.ts': "'Coder-Harness account'\n",
+      'docs/a.md': 'Coder-Harness balance\n',
+    })
+    expect(r.hits.map((h) => `${h.path}:${h.line}:${h.kind}`)).toEqual([
+      'packages/a/src/client/locales.ts:1:feature',
+      'packages/a/src/client/locales.ts:2:feature',
+      'packages/b/locale/en.json:1:feature',
+      'packages/c/src/types.ts:1:feature',
+    ])
+  })
+
+  it('installing the unowned package scope is an install hit outside snapshots', () => {
+    const r = audit({
+      'README.md': 'npx @coder-harness/dsh web\nnpm install -g @coder-harness/dsh\npnpm --filter @coder-harness/dsh-x build\n',
+      'docs/g.md': '`npm i @coder-harness/dsh-x` and `pnpm add @coder-harness/dsh-y` and `pnpm dlx @coder-harness/dsh`\n',
+      'snapshots/s.txt': 'npx @coder-harness/dsh web\n',
+    })
+    expect(r.hits.map((h) => `${h.path}:${h.line}:${h.kind}`)).toEqual(['README.md:1:install', 'README.md:2:install', 'docs/g.md:1:install'])
+  })
+
+  it('the DSH display brand in locale files is a brand hit; identifiers and other files are not', () => {
+    const r = audit({
+      'packages/a/src/client/locales.ts': "  x: 'DSH runs it',\n  y: 'Lokaler DSH-Build',\n  z: 'set DSH_HOME or DSH.client',\n  w: 'on the computer running DSH.'\n",
+      'packages/b/locale/de.json': '{ "title": "DSH SDK" }\n',
+      'packages/c/locales/en.ts': "  k: 'powered by DSH'\n",
+      'README.i18n.yaml': 'title: DSH guide\n',
+      'packages/a/src/index.ts': "const s = 'DSH'\n",
+    })
+    expect(r.hits.map((h) => `${h.path}:${h.line}:${h.kind}`)).toEqual([
+      'README.i18n.yaml:1:brand',
+      'packages/a/src/client/locales.ts:1:brand',
+      'packages/a/src/client/locales.ts:4:brand',
+      'packages/b/locale/de.json:1:brand',
+      'packages/c/locales/en.ts:1:brand',
+    ])
+  })
+
+  it('scans only the given paths and reports no stale entries when paths are given', () => {
+    const allow = [{ path: 'LICENSE', pattern: /Copyright/, reason: 'r' }]
+    const ctx = RepoContext.load(makeTree({ 'pnpm-lock.yaml': "'@deepseek-ai/dsh-x@1': {}\n", 'other.md': 'DeepSeek\n' }))
+    const r = runAudits(ctx, allow, { paths: ['pnpm-lock.yaml'] })
+    expect(r.hits.map((h) => `${h.path}:${h.line}:${h.kind}`)).toEqual(['pnpm-lock.yaml:1:name'])
+    expect(r.staleAllow).toEqual([])
+  })
+
   it('handles CRLF lines', () => {
     expect(audit({ 'a.txt': 'x\r\nDeepSeek\r\n' }).hits[0]).toMatchObject({ line: 2, text: 'DeepSeek' })
   })
