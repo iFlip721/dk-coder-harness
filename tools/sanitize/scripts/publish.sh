@@ -104,7 +104,7 @@ fi
 # 3. Snapshot commit with a temporary index.
 export GIT_INDEX_FILE="$scratch/index"
 (cd "$out" && GIT_DIR="$git_dir" GIT_WORK_TREE="$out" \
-  git "${snap[@]}" add -f --pathspec-from-file="$files" --pathspec-file-nul)
+  git --literal-pathspecs "${snap[@]}" add -f --pathspec-from-file="$files" --pathspec-file-nul)
 new_tree="$(git write-tree)"
 unset GIT_INDEX_FILE
 base_tree="$(git rev-parse "$base^{tree}")"
