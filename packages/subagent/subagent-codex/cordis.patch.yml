@@ -1,0 +1,9 @@
+- insert:
+    - id: subagent-codex
+      name: '@coder-harness/dsh-subagent-codex'
+    - id: tool-subagent-codex
+      name: '@coder-harness/dsh-tool-subagent'
+      config:
+        provider: codex
+        toolName: subagent_codex
+        maxDepth: provider-managed

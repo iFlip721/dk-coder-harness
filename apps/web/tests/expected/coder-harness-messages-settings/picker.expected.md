@@ -1,0 +1,6 @@
+- group "模型与推理等级":
+  - menu "模型":
+    - group "Coder-Harness API":
+      - text: Coder-Harness API
+      - menuitemradio "Messages Flash" [checked]
+      - menuitemradio "Coder-Harness-V4-Pro"

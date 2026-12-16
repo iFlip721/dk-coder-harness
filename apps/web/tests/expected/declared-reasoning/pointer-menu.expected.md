@@ -1,0 +1,12 @@
+- group "模型与推理等级":
+  - searchbox "搜索模型…"
+  - menu "模型":
+    - group "Coder-Harness":
+      - text: Coder-Harness
+      - menuitemradio "Coder-Harness-V4-Flash"
+      - menuitemradio "Coder-Harness-V4-Flash-Vision-Exp"
+    - group "Acme Gateway":
+      - text: Acme Gateway
+      - menuitemradio "Acme Think"
+      - menuitemradio "Acme Swift" [checked]
+      - menuitemradio "Acme Lite"

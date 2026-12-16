@@ -1,0 +1,3 @@
+- insert:
+    - id: client-ui-connectors
+      name: '@coder-harness/dsh-client-ui-connectors'

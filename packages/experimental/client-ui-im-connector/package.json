@@ -1,0 +1,109 @@
+{
+  "name": "@coder-harness/dsh-client-ui-im-connector",
+  "description": "IM bots page in the sidebar: add Feishu/Lark or QQ bots by QR code or credentials in a dialog, edit access and dispatch, check readiness",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/client-ui-im-connector"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./types": {
+      "types": "./lib/types/types.d.ts"
+    }
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-api-remotes",
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-ui-layout",
+        "@coder-harness/dsh-client-ui-plugin-manager",
+        "@coder-harness/dsh-client-ui-primitives",
+        "@coder-harness/dsh-client-ui-sidebar",
+        "@coder-harness/dsh-client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-im-core": "workspace:~",
+    "@coder-harness/dsh-im-connector": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-im-core": "workspace:~",
+    "@coder-harness/dsh-api-remotes": "workspace:*",
+    "@coder-harness/dsh-api-workspace-controller": "workspace:*",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-test-runtime": "workspace:*",
+    "@coder-harness/dsh-client-ui-layout": "workspace:*",
+    "@coder-harness/dsh-client-ui-plugin-manager": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-client-ui-workspace": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-im": "workspace:*",
+    "@coder-harness/dsh-im-connector": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "uqr": "^0.1.3"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ]
+}

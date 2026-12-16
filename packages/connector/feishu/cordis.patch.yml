@@ -1,0 +1,3 @@
+- insert:
+    - id: feishu
+      name: '@coder-harness/dsh-feishu'

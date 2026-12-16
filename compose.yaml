@@ -1,0 +1,30 @@
+# Example deployment of the Coder-Harness Web image.
+#   docker compose build --build-arg DSH_CLIENT_COMMIT_HASH="$(git rev-parse HEAD)"
+#   docker compose up -d && docker compose logs web   # the log prints the tokenized URL
+# The startup URL names CODER_HARNESS_PUBLIC_URL; open it from this machine.
+services:
+  web:
+    build:
+      context: .
+      args:
+        DSH_CLIENT_COMMIT_HASH: ${DSH_CLIENT_COMMIT_HASH:?set DSH_CLIENT_COMMIT_HASH to the built commit}
+    image: coder-harness:local
+    environment:
+      PORT: "3080"
+      # The listener binds the first `hostname -i` address. On a container attached to several
+      # networks the address order is not guaranteed; set the address Docker publishes to.
+      # CODER_HARNESS_HOST: 172.18.0.2
+      # Comma-separated authorities the /api browser-trust fence accepts besides loopback and the bind IP.
+      CODER_HARNESS_TRUSTED_HOSTS: ""
+      CODER_HARNESS_PUBLIC_URL: http://localhost:3080/
+    ports:
+      # Publish on loopback only: the listener serves plain HTTP.
+      - "127.0.0.1:3080:3080"
+    volumes:
+      - dsh-home:/home/coder/.dsh
+      # The container runs as uid 10001: the bind-mounted directory must be writable by that uid
+      # (for example `sudo chown -R 10001:10001 ./workspace`).
+      - ./workspace:/workspace
+    restart: unless-stopped
+volumes:
+  dsh-home:

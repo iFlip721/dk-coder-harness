@@ -1,0 +1,62 @@
+{
+  "name": "@coder-harness/dsh-workspace",
+  "description": "Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for the Coder-Harness",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/workspace/workspace"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-persistence": "workspace:*",
+    "@coder-harness/dsh-storage": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "p-limit": "7.3.3",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-persistence": "workspace:*",
+    "@coder-harness/dsh-storage": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*"
+  }
+}
