@@ -1,5 +1,5 @@
 import { Node, Project, ScriptKind, SyntaxKind } from 'ts-morph'
-import type { SourceFile, VariableDeclaration } from 'ts-morph'
+import type { SourceFile, Statement, VariableDeclaration } from 'ts-morph'
 import { SanitizeError } from '../context.ts'
 import type { RepoContext } from '../context.ts'
 import type { RuleResult } from '../rule.ts'
@@ -58,7 +58,7 @@ function declaratorNames(d: VariableDeclaration): string[] {
  * inside a statement list, or the enclosing `if` when `stmt` is its unbraced sole branch. Other unbraced
  * bodies (else, loops, labels) return undefined and are left for the typecheck.
  */
-function removableStatement(stmt: Node): Node | undefined {
+function removableStatement(stmt: Statement): Statement | undefined {
   const parent = stmt.getParent()
   if (!parent) return undefined
   if (Node.isSourceFile(parent) || Node.isBlock(parent) || Node.isModuleBlock(parent) || Node.isCaseClause(parent) || Node.isDefaultClause(parent))
@@ -102,7 +102,7 @@ interface Target {
   names: string[]
 }
 
-function statementTarget(stmt: Node, names: string[]): Target | undefined {
+function statementTarget(stmt: Statement, names: string[]): Target | undefined {
   const node = removableStatement(stmt)
   return node && { node, remove: () => node.remove(), names }
 }
