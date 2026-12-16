@@ -104,3 +104,23 @@ export function editExact(ctx: RepoContext, edits: ExactEdit[]): RuleResult {
     matched: results.reduce((n, r) => n + r.matched, 0),
   }
 }
+
+/**
+ * Applies `edits` in order to `file`, requiring each to match exactly `count` times (default once), so an upstream
+ * change that duplicates or drops an anchor fails the run instead of editing the wrong place.
+ */
+export function editCounted(ctx: RepoContext, file: string, edits: Array<[from: string | RegExp, to: string, count?: number]>): RuleResult {
+  if (!ctx.exists(file)) throw new SanitizeError('no-match', `file not found: ${file}`)
+  return replaceText(ctx, [file], (text) => {
+    let next = text
+    let total = 0
+    for (const [from, to, count = 1] of edits) {
+      const re = typeof from === 'string' ? new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g') : new RegExp(from.source, `${from.flags.replace('g', '')}g`)
+      const n = [...next.matchAll(re)].length
+      if (n !== count) throw new SanitizeError('no-match', `${file}: expected ${count} match(es) for ${String(from)}, found ${n}`)
+      next = next.replace(re, to)
+      total += n
+    }
+    return { text: next, count: total }
+  })
+}

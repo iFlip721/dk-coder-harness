@@ -1,6 +1,6 @@
-import { editExact } from '../src/helpers/text.ts'
+import { editCounted, editExact } from '../src/helpers/text.ts'
 import type { ExactEdit } from '../src/helpers/text.ts'
-import { defineRule } from '../src/rule.ts'
+import { defineRule, mergeResults } from '../src/rule.ts'
 
 /** Product display name replacing the `DSH` ("DeepSeek Harness") display brand. */
 const BRAND = 'Coder-Harness'
@@ -49,9 +49,43 @@ const EDITS: ExactEdit[] = [
   })),
 ]
 
+const LIVESHARE = 'packages/experimental/liveshare'
+const SKILL_BADGE = 'packages/experimental/skill-badge'
+
+/** Display edits whose occurrence count is fixed: [file, from, to, exact count]. */
+const COUNTED: Array<[file: string, from: string | RegExp, to: string, count: number]> = [
+  // Runs after rule 60, which keeps only the cases that do not assert analytics.
+  ['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx', "getByText('DSH Local Build')", `getByText('${BRAND} Local Build')`, 6],
+  // Eight locales, three display keys each; other keys and comments keep their text.
+  [
+    `${LIVESHARE}/src/client/locales.ts`,
+    /(?<=^ {2}'(?:viewer\.picker\.version|dialog\.hostUnavailable|dialog\.ownerStateHeld)': '[^'\n]*)DSH/gm,
+    BRAND,
+    24,
+  ],
+  [
+    `${LIVESHARE}/tests/share-relay-in-force.client.spec.tsx`,
+    "'Cannot reach the DSH Liveshare share service.'",
+    `'Cannot reach the ${BRAND} Liveshare share service.'`,
+    1,
+  ],
+  [`${LIVESHARE}/tests/viewer-brand.client.spec.tsx`, 'DSH 0.1.5-rc.2', `${BRAND} 0.1.5-rc.2`, 5],
+  [`${LIVESHARE}/tests/viewer-brand.client.spec.tsx`, "not.toContain('DSH')", `not.toContain('${BRAND}')`, 1],
+  [`${SKILL_BADGE}/tests/skill-badge.spec.ts`, "meta: { title: 'DSH' }", `meta: { title: '${BRAND}' }`, 1],
+  // The component title; the descriptions name the badge artwork's own "powered by dsh" text and stay.
+  ...Object.keys(BRAND_LOCALES).map((lang): [string, string, string, number] => [
+    `${SKILL_BADGE}/locale/${lang}.json`,
+    '"title": "DSH"',
+    `"title": "${BRAND}"`,
+    1,
+  ]),
+]
+
 export const renameDisplayBrand = defineRule({
   id: 'rename/display-brand',
   phase: 'rename-contents',
-  description: 'Rename the DSH display brand to Coder-Harness in the Web title, PWA manifest, brand locale strings and their test expectations',
-  apply: (ctx) => editExact(ctx, EDITS),
+  description:
+    'Rename the DSH display brand to Coder-Harness in the Web title, PWA manifest, brand, LiveShare and badge locale strings and their test expectations',
+  apply: (ctx) =>
+    mergeResults(editExact(ctx, EDITS), ...COUNTED.map(([file, from, to, count]) => editCounted(ctx, file, [[from, to, count]]))),
 })
