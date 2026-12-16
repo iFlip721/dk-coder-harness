@@ -68,17 +68,17 @@ describe('provider rules', () => {
   const source = (required: boolean) =>
     `static Config = z.object({\n  provider: z.string()${required ? '.required()' : ''}.volatile(),\n  model: z.string()${required ? '.required()' : ''}.volatile(),\n})\n`
 
-  it('removes the agent-default-model row when its schema requires provider and model', async () => {
+  it('keeps the agent-default-model row with an empty selection when its schema requires provider and model', async () => {
     const root = makeTree({
       'packages/core/agent-default-model/src/index.ts': source(true),
       'packages/bundle/base/cordis.patch.yml': base,
     })
     const result = await defaultModel.apply(RepoContext.load(root))
-    expect(result.matched).toBe(1)
-    expect(result.notes?.[0]).toContain('removed the row')
+    expect(result.matched).toBe(2)
+    expect(result.notes?.[0]).toContain('empty strings')
     const text = readFileSync(join(root, 'packages/bundle/base/cordis.patch.yml'), 'utf8')
-    expect(text).not.toContain('agent-default-model')
-    expect(text).toContain('id: keep')
+    expect(text).toContain(`config:\n        provider: ""\n        model: ""\n        reasoningEffort: high\n    - id: keep`)
+    expect(text).not.toMatch(/deepseek-official|deepseek-flash/)
   })
 
   it('removes only provider and model keys when the schema makes them optional', async () => {

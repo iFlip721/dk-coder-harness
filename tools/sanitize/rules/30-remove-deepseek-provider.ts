@@ -46,7 +46,6 @@ const PROVIDER_ROWS = {
 const BUNDLE_ROW_FILES = ['packages/bundle/*/cordis.patch.yml', 'packages/bundle/*/cordis.yml']
 
 const DEFAULT_MODEL_SOURCE = 'packages/core/agent-default-model/src/index.ts'
-const DEFAULT_MODEL_ROW = { id: ['agent-default-model'], name: ['@deepseek-ai/dsh-agent-default-model'] }
 
 export const deleteProviderPackages = defineRule({
   id: 'provider/delete-packages',
@@ -69,6 +68,28 @@ function fieldForm(source: string, field: string): 'required' | 'optional' | und
   return undefined
 }
 
+/**
+ * Sets the `provider` and `model` of rows named `agent-default-model` to empty strings. A required Config field
+ * accepts the empty string, so the service still loads and its consumers (session and model settings controllers)
+ * activate; a turn without a session model then fails with the agent's "no provider/model" error (C4).
+ */
+function blankDefaultSelection(ctx: RepoContext, file: string): RuleResult {
+  return editYaml(ctx, file, (doc) => {
+    let count = 0
+    forEachRow(doc, (item) => {
+      if (item.get('id') !== 'agent-default-model') return
+      const config = item.get('config', true)
+      if (!isMap(config)) return
+      for (const key of ['provider', 'model']) {
+        if (!config.has(key)) continue
+        config.set(key, '')
+        count++
+      }
+    })
+    return count
+  })
+}
+
 /** Removes the `provider` and `model` keys of the `config` of rows named `agent-default-model`; an emptied `config` goes with them. */
 function dropDefaultSelection(ctx: RepoContext, file: string): RuleResult {
   return editYaml(ctx, file, (doc) => {
@@ -87,7 +108,7 @@ function dropDefaultSelection(ctx: RepoContext, file: string): RuleResult {
 export const defaultModel = defineRule({
   id: 'provider/default-model',
   phase: 'delete',
-  description: 'Drop the DeepSeek default model from agent-default-model: keys when optional, the row when required',
+  description: 'Drop the DeepSeek default model from agent-default-model: keys when optional, empty strings when required',
   apply(ctx) {
     if (!ctx.exists(DEFAULT_MODEL_SOURCE)) {
       throw new SanitizeError('no-match', `agent-default-model source not found: ${DEFAULT_MODEL_SOURCE}`, 'provider/default-model')
@@ -104,10 +125,10 @@ export const defaultModel = defineRule({
     const required = forms.includes('required')
     const files = ctx.glob(BUNDLE_ROW_FILES)
     const result = mergeResults(
-      ...files.map((file) => (required ? removeCordisRows(ctx, file, DEFAULT_MODEL_ROW) : dropDefaultSelection(ctx, file))),
+      ...files.map((file) => (required ? blankDefaultSelection(ctx, file) : dropDefaultSelection(ctx, file))),
     )
     const branch = required
-      ? 'agent-default-model Config requires provider and model: removed the row'
+      ? 'agent-default-model Config requires provider and model: set them to empty strings'
       : 'agent-default-model Config makes provider and model optional: removed the two keys'
     return { ...result, notes: [branch] }
   },
