@@ -1,0 +1,71 @@
+{
+  "name": "@coder-harness/dsh-dingtalk",
+  "description": "DingTalk plugin: the official dws CLI with its skills, and sign-in from the Plugins page",
+  "version": "0.3.0-rc.2",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/connector/dingtalk"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "skills",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@coder-harness/dsh-home-paths": "workspace:*",
+    "@coder-harness/dsh-skill-filesystem": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "fflate": "^0.8.3",
+    "tar": "^7.5.22",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-cli-account": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-cli-account": "workspace:*",
+    "@coder-harness/dsh-client-ui-connector-account": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "name": "@coder-harness/dsh-cua-macos",
+  "description": "macOS native provider for shared Computer Use application and window objects",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/computer-use/cua-macos"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "native/bin",
+    "cua-helper.json",
+    "native/Package.swift",
+    "native/Info.plist",
+    "native/DSHComputerUse.icns",
+    "native/build_app.py",
+    "native/Sources",
+    "native/tests/swift",
+    "native/tests/test_swift.py",
+    "native/LICENSE.cua-driver",
+    "native/LICENSE.computer-use-icon",
+    "native/upstream.json",
+    "native/README.md",
+    "native/README.zh.md",
+    "native/protocol.schema.json",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-computer-use": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-user-questions": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "4.6.6",
+    "@coder-harness/dsh-cua": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "ajv": "^8.20.0",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-attachment-local": "workspace:*",
+    "@coder-harness/dsh-computer-use": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-registry-ptc": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-subprocess-local": "workspace:*",
+    "@coder-harness/dsh-subagent": "workspace:*",
+    "@coder-harness/dsh-subagent-spawn-in-process": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-ptc-runtime-node": "workspace:*",
+    "@coder-harness/dsh-sandbox-local": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "sharp": "^0.35.3",
+    "@coder-harness/dsh-ptc-runtime": "workspace:*",
+    "@coder-harness/dsh-user-questions": "workspace:*",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-config-editor": "workspace:*",
+    "@coder-harness/dsh-hmr": "workspace:*",
+    "@coder-harness/cordis-plugin-timer": "workspace:~",
+    "@coder-harness/dsh-storage": "workspace:*",
+    "@coder-harness/dsh-storage-json": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  },
+  "scripts": {
+    "build:native": "xcrun python3 native/build_app.py",
+    "build:icon": "node native/generate_icon.mjs"
+  },
+  "os": [
+    "darwin"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "name": "@coder-harness/dsh-sdk-client",
+  "description": "TypeScript client SDK for driving a Coder-Harness runtime subprocess over stdio JSON-RPC: the CoderHarness high-level turns API and the lower-level HarnessClient",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/sdk/client"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh": "workspace:*"
+  },
+  "peerDependencies": {
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-sdk-protocol": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-sdk-protocol": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-experimental-translator": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*"
+  }
+}

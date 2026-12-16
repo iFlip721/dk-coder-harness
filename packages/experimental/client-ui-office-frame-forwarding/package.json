@@ -1,0 +1,103 @@
+{
+  "name": "@coder-harness/dsh-client-ui-office-frame-forwarding",
+  "description": "Experimental Desktop Office native read-only preview",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/client-ui-office-frame-forwarding"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./src/*": "./src/*"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "scripts": {
+    "bundle": "tsdown"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-api-remotes",
+        "@coder-harness/dsh-client-ui-sidebar-right",
+        "@coder-harness/dsh-client-locale"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-api-remotes": "workspace:*",
+    "@coder-harness/dsh-api-workspace-files": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-resources": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-ui-dockkit": "workspace:*",
+    "@coder-harness/dsh-client-ui-open-in-app": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar-documentpreview": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar-right": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-frame-forwarding": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-host-webserver": "workspace:*",
+    "@coder-harness/dsh-office-kit": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-util-crypto": "workspace:*",
+    "@coder-harness/dsh-util-workspace-path": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

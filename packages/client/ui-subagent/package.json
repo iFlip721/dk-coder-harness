@@ -1,0 +1,89 @@
+{
+  "name": "@coder-harness/dsh-client-ui-subagent",
+  "description": "Subagent conversation catalog, continuation routing UI, and '@' reference source",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/client/ui-subagent"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-api-session-controller",
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-resources",
+        "@coder-harness/dsh-client-ui-chat",
+        "@coder-harness/dsh-client-ui-conversation",
+        "@coder-harness/dsh-client-ui-input-trigger",
+        "@coder-harness/dsh-client-ui-primitives",
+        "@coder-harness/dsh-client-ui-session-panel",
+        "@coder-harness/dsh-client-ui-session-status",
+        "@coder-harness/dsh-client-ui-sidebar-right",
+        "@coder-harness/dsh-client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-api-session-controller": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-resources": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-test-runtime": "workspace:*",
+    "@coder-harness/dsh-client-ui-chat": "workspace:*",
+    "@coder-harness/dsh-client-ui-conversation": "workspace:*",
+    "@coder-harness/dsh-client-ui-input-trigger": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-session": "workspace:*",
+    "@coder-harness/dsh-client-ui-session-panel": "workspace:*",
+    "@coder-harness/dsh-client-ui-session-status": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar-right": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-client-ui-workspace": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-subagent": "workspace:*",
+    "@coder-harness/dsh-token-meter": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "@coder-harness/dsh-session-log-export",
+  "description": "Web Session-log ZIP export and Session Markdown copy",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/session-query/session-log-export"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-session-format": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "fflate": "^0.8.2",
+    "@coder-harness/dsh-brand": "workspace:*"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-persistence": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-ui-commands": "workspace:*",
+    "@coder-harness/dsh-client-ui-context-menu": "workspace:*",
+    "@coder-harness/dsh-client-ui-conversation": "workspace:*",
+    "@coder-harness/dsh-client-ui-layout": "workspace:*",
+    "@coder-harness/dsh-client-ui-message-feedback": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-persistence": "workspace:*",
+    "@coder-harness/dsh-session-query": "workspace:*",
+    "@coder-harness/dsh-session-title": "workspace:*",
+    "react": "^19.3.1"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-ui-commands",
+        "@coder-harness/dsh-client-ui-context-menu",
+        "@coder-harness/dsh-client-ui-conversation",
+        "@coder-harness/dsh-client-ui-layout",
+        "@coder-harness/dsh-client-ui-renderer"
+      ],
+      "platform": "web"
+    }
+  }
+}

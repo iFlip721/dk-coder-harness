@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Entrada de voz",
+    "description": "Dite com o modelo local SenseVoice ou com um fornecedor de reconhecimento na nuvem registado por um plugin.",
+    "detail": "docs/DETAIL.md"
+  }
+}

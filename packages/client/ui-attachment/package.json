@@ -1,0 +1,80 @@
+{
+  "name": "@coder-harness/dsh-client-ui-attachment",
+  "description": "Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/client/ui-attachment"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-ui-chat",
+        "@coder-harness/dsh-client-ui-conversation",
+        "@coder-harness/dsh-client-ui-renderer",
+        "@coder-harness/dsh-client-ui-trajectory",
+        "@coder-harness/dsh-client-ui-tool",
+        "@coder-harness/dsh-client-ui-file-drag",
+        "@coder-harness/dsh-client-ui-context-menu"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-ui-chat": "workspace:*",
+    "@coder-harness/dsh-client-ui-conversation": "workspace:*",
+    "@coder-harness/dsh-client-ui-trajectory": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-client-ui-tool": "workspace:*",
+    "clsx": "^2.0.0",
+    "@coder-harness/dsh-client-ui-file-drag": "workspace:*",
+    "@coder-harness/dsh-util-file-drag": "workspace:*",
+    "@coder-harness/dsh-client-ui-context-menu": "workspace:*"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  }
+}
