@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, then build.
+# Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, build, then the unit tests (`pnpm run test`).
 # The lockfile is not refreshed here: stage.sh writes it, and --frozen-lockfile checks it.
 # A staged tree without .git gets a one-commit repository of exactly the files in <out-dir>.files first, because the build records `git rev-parse HEAD`.
-# Usage: scripts/gate.sh <out-dir> [--skip-build]
+# Usage: scripts/gate.sh <out-dir> [--skip-build] [--skip-tests]
 # Exits non-zero on the first failing step. Extra pnpm install flags can be passed through GATE_INSTALL_FLAGS.
 set -euo pipefail
 
-if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-  echo "usage: $0 <out-dir> [--skip-build]" >&2
+usage() {
+  echo "usage: $0 <out-dir> [--skip-build] [--skip-tests]" >&2
   exit 2
-fi
+}
+[ "$#" -ge 1 ] || usage
 out="$1"
+shift
 skip_build=false
-if [ "$#" -eq 2 ]; then
-  if [ "$2" != "--skip-build" ]; then
-    echo "unknown option: $2" >&2
-    exit 2
-  fi
-  skip_build=true
-fi
+skip_tests=false
+for option in "$@"; do
+  case "$option" in
+    --skip-build) skip_build=true ;;
+    --skip-tests) skip_tests=true ;;
+    *) echo "unknown option: $option" >&2; usage ;;
+  esac
+done
 if [ ! -f "$out/package.json" ]; then
   echo "not a staged tree (no package.json): $out" >&2
   exit 2
@@ -40,4 +43,7 @@ pnpm install --frozen-lockfile ${GATE_INSTALL_FLAGS:-}
 pnpm run typecheck
 if [ "$skip_build" = false ]; then
   pnpm run build
+fi
+if [ "$skip_tests" = false ]; then
+  pnpm run test
 fi
