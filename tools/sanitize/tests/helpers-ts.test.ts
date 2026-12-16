@@ -150,4 +150,15 @@ describe('removeImportsOf', () => {
     const { out } = run(`${IMP}const a = track, b = 2\nuse(a)\nuse(b)\n`)
     expect(out).toBe(`const b = 2\nuse(b)\n`)
   })
+
+  it('keeps the comment above a removed import', () => {
+    const { out } = run(`/** Module doc. */\nimport { track } from '@x/analytics'\nimport { a } from 'b'\na()\n`)
+    expect(out).toBe(`/** Module doc. */\nimport { a } from 'b'\na()\n`)
+  })
+
+  it('removes only the innermost statement matching removeCallsMatching', () => {
+    const src = `register(() => {\n  ctx.get('productAnalytics')?.track('x')\n  keep()\n})\n`
+    const { out } = run(src, { removeCallsMatching: [/productAnalytics/] })
+    expect(out).toBe(`register(() => {\n  keep()\n})\n`)
+  })
 })
