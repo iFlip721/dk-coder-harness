@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RepoContext } from '../src/context.ts'
 import { removeRootScripts, removeWorkspaceGlobs } from '../src/helpers/json.ts'
 import { deleteDesktopApps, removeDesktopRows } from '../rules/20-remove-desktop.ts'
-import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryRows } from '../rules/10-remove-telemetry.ts'
+import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryOptOut, removeTelemetryRows } from '../rules/10-remove-telemetry.ts'
 import { scopeWebOnly } from '../rules/70-scope-web-only.ts'
 import { removeDeadSnapshots } from '../rules/60-remove-dead-tests-docs.ts'
 import { pruneStaleBaselines } from '../rules/76-deepseek-leftovers.ts'
@@ -65,12 +65,152 @@ describe('desktop and scope rules', () => {
       'apps/plugin-market-generator/package.json': pkg('@x/pmg'),
       'package.json': '{"workspaces":["website"],"scripts":{"docs:build":"x","keep":"y"}}\n',
       'pnpm-workspace.yaml': 'packages:\n  - website\n  - python/sdk-runtime\n',
+      '.gitlab-ci.yml': 'stages: [build]\n',
+      'scripts/fixtures/python-sdk-office.mjs': 'x\n',
+      'scripts/fixtures/other.mjs': 'x\n',
     })
     const ctx = RepoContext.load(root)
     await scopeWebOnly.apply(ctx)
-    for (const p of ['website', 'python', 'apps/plugin-market-generator']) expect(ctx.exists(p)).toBe(false)
+    for (const p of ['website', 'python', 'apps/plugin-market-generator', '.gitlab-ci.yml', 'scripts/fixtures/python-sdk-office.mjs']) {
+      expect(ctx.exists(p)).toBe(false)
+    }
+    expect(ctx.exists('scripts/fixtures/other.mjs')).toBe(true)
     expect(readFileSync(join(root, 'package.json'), 'utf8')).toContain('"keep"')
     expect(readFileSync(join(root, 'package.json'), 'utf8')).not.toContain('website')
+  })
+})
+
+describe('telemetry/opt-out-residue', () => {
+  const CONTEXT = 'packages/boot/app-boot/src/profile-context.ts'
+  const context = [
+    "import { composeEntries, loadProfileDirectory, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'",
+    'export interface ProfileContext {',
+    '  readonly overlayPaths: readonly string[]',
+    '  /** Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out. */',
+    '  readonly telemetryDisabledEnv: string | undefined',
+    '}',
+    '',
+    "const TELEMETRY_ROW_ID = 'session-telemetry-otel'",
+    '',
+    '/**',
+    ' * Resolve the telemetry opt-out switch into its boot patch.',
+    ' */',
+    'export function resolveTelemetryPatch(disabledEnv: string | undefined, hasRow: boolean): PatchOptions | undefined {',
+    "  if ((disabledEnv ?? '') === '' || !hasRow) return undefined",
+    '  return { id: TELEMETRY_ROW_ID, disabled: true }',
+    '}',
+    '',
+    'export function readProfilePatches(): PatchOptions[] {',
+    '  const patches = structuredClone([])',
+    '  const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv,',
+    '    composeEntries([patches]).some(row => row.id === TELEMETRY_ROW_ID))',
+    '  if (telemetryPatch !== undefined) patches.push(telemetryPatch)',
+    '  return patches',
+    '}',
+    '',
+  ].join('\n')
+  const catalog = [
+    '  {',
+    "    key: 'productAnalytics',",
+    "    summary: 'a',",
+    '    methods: [],',
+    '  },',
+    '  {',
+    "    key: 'productTelemetry',",
+    "    summary: 'b',",
+    '    methods: [],',
+    '  },',
+    '  {',
+    "    key: 'profileContext',",
+    '    methods: [',
+    '      {',
+    "        signature: 'readonly overlayPaths: readonly string[]',",
+    '        parameters: [],',
+    '      },',
+    '      {',
+    "        signature: 'readonly telemetryDisabledEnv: string | undefined',",
+    "        description: 'Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out.',",
+    '        parameters: [],',
+    '      },',
+    '    ],',
+    '  },',
+    '',
+  ].join('\n')
+  const tree = () =>
+    makeTree({
+      [CONTEXT]: context,
+      'packages/boot/app-boot/src/index.ts': "export { readBundlePatches, readProfilePatches, resolveTelemetryPatch, type ProfileContext } from './profile-context.ts'\n",
+      'packages/boot/app-boot/tests/profile.spec.ts': [
+        "it('composes current profile, home, and overlay files with telemetry precedence', () => {",
+        '  const context = {',
+        "    overlayPaths: [overlayPath], telemetryDisabledEnv: 'false',",
+        '  }',
+        "  expect(composeEntries([readProfilePatches('test', context)])[0]?.disabled).toBe(true)",
+        '  const enabled = { ...context, telemetryDisabledEnv: undefined }',
+        "  expect(composeEntries([readProfilePatches('test', enabled)])[0]?.disabled).toBe(false)",
+        '})',
+        '',
+      ].join('\n'),
+      'apps/cli/tests/telemetry-switch.spec.ts': "import { resolveTelemetryPatch } from '@deepseek-ai/dsh-app-boot'\n",
+      'apps/cli/src/profile-boot.ts': '      overlayPaths: composed.overlayPaths, telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,\n    }\n',
+      'pkg/a/tests/x.spec.ts': "  const a = { home, overlayPaths: [], telemetryDisabledEnv: undefined }\n  const b = {\n    cwd,\n    telemetryDisabledEnv: undefined,\n  }\n",
+      'packages/experimental/webworker-runtime/src/worker-host.ts': [
+        '      const processShim = installProcessGlobal({ cwd: root })',
+        '      const { patches } = prepareProfile(appBoot, mounted, manifest, root, processShim.env)',
+        " * @param env - The process shim's environment, after the launch layers applied.",
+        'function prepareProfile(',
+        '  root: string,',
+        '  env: Readonly<Record<string, string>>,',
+        '): { patches: unknown[]; profile: ProfileContext; environment: unknown } {',
+        '    overlayPaths: [], telemetryDisabledEnv: env.DSH_TELEMETRY_DISABLED,',
+        '',
+      ].join('\n'),
+      'packages/extensions/cordis-host-runner/src/api-catalog.ts': catalog,
+      'packages/client/README.md': '| a | b |\n| [`product-analytics/`](product-analytics/README.md) | x | `ctx.productAnalytics` |\n| keep | k |\n',
+      'packages/client/README.zh.md': '| [`product-analytics/`](product-analytics/README.zh.md) | x |\n| keep | k |\n',
+      'packages/host/README.md': '| [`product-telemetry-otel/`](product-telemetry-otel/README.md) | x |\n| keep | k |\n',
+      'packages/host/README.zh.md': '| [`product-telemetry-otel/`](product-telemetry-otel/README.zh.md) | x |\n| keep | k |\n',
+    })
+
+  it('removes the opt-out switch, its field, catalog entries and group rows', async () => {
+    const root = tree()
+    const ctx = RepoContext.load(root)
+    await removeTelemetryOptOut.apply(ctx)
+    const read = (f: string) => readFileSync(join(root, f), 'utf8')
+    expect(read(CONTEXT)).toBe([
+      "import { loadProfileDirectory, PROFILE_PATCH_FILENAME, type Profile } from './profile.ts'",
+      'export interface ProfileContext {',
+      '  readonly overlayPaths: readonly string[]',
+      '}',
+      '',
+      'export function readProfilePatches(): PatchOptions[] {',
+      '  const patches = structuredClone([])',
+      '  return patches',
+      '}',
+      '',
+    ].join('\n'))
+    expect(read('packages/boot/app-boot/src/index.ts')).not.toContain('resolveTelemetryPatch')
+    expect(read('packages/boot/app-boot/tests/profile.spec.ts')).not.toMatch(/telemetry/i)
+    expect(ctx.exists('apps/cli/tests/telemetry-switch.spec.ts')).toBe(false)
+    expect(read('apps/cli/src/profile-boot.ts')).toBe('      overlayPaths: composed.overlayPaths,\n    }\n')
+    expect(read('pkg/a/tests/x.spec.ts')).toBe('  const a = { home, overlayPaths: [] }\n  const b = {\n    cwd,\n  }\n')
+    expect(read('packages/experimental/webworker-runtime/src/worker-host.ts')).toBe([
+      '      installProcessGlobal({ cwd: root })',
+      '      const { patches } = prepareProfile(appBoot, mounted, manifest, root)',
+      'function prepareProfile(',
+      '  root: string,',
+      '): { patches: unknown[]; profile: ProfileContext; environment: unknown } {',
+      '    overlayPaths: [],',
+      '',
+    ].join('\n'))
+    const catalogText = read('packages/extensions/cordis-host-runner/src/api-catalog.ts')
+    expect(catalogText).not.toMatch(/productAnalytics|productTelemetry|telemetryDisabledEnv/)
+    expect(catalogText).toContain("key: 'profileContext'")
+    expect(catalogText).toContain("signature: 'readonly overlayPaths: readonly string[]'")
+    for (const f of ['packages/client/README.md', 'packages/client/README.zh.md', 'packages/host/README.md', 'packages/host/README.zh.md']) {
+      expect(read(f)).not.toMatch(/product-(analytics|telemetry)/)
+      expect(read(f)).toContain('| keep | k |')
+    }
   })
 })
 

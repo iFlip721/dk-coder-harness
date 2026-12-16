@@ -37,6 +37,8 @@ export interface VendorUrlEntry {
 export const vendorUrls: VendorUrlEntry[] = [
   // Upstream repository (both organizations) and the documentation site.
   { match: /https?:\/\/github\.com\/deepseek-(?:ai|harness)\/deepseek-harness\b/g, action: 'fork' },
+  // Organization-only links (the web fetcher's User-Agent contact URL); the scope rename would point them at an unowned organization.
+  { match: /https?:\/\/github\.com\/deepseek-(?:ai|harness)(?![\w/-])/g, action: 'fork' },
   { match: /https?:\/\/deepseek-harness\.github\.io\/deepseek-harness(?:\/[^\s'"`)<>\]]*)?/g, action: 'fork' },
   // Other repositories of upstream's organization and third-party forks of upstream.
   { match: /github(?:\.com\/|:)deepseek-harness\/(?!deepseek-harness\b)|github\.com\/[\w-]+\/deepseek-harness\/commit\//, action: 'delete-line', files: ['**/*.md'] },
