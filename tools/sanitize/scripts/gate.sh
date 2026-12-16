@@ -30,7 +30,7 @@ files="$(cd "$(dirname "$files")" && pwd -P)/$(basename "$files")"
 cd "$out"
 if [ ! -e .git ]; then
   git init -q
-  git add -f --pathspec-from-file="$files" --pathspec-file-nul
+  git --literal-pathspecs add -f --pathspec-from-file="$files" --pathspec-file-nul
   GIT_AUTHOR_DATE=1970-01-01T00:00:00Z GIT_COMMITTER_DATE=1970-01-01T00:00:00Z \
     git -c user.name=sanitize -c user.email=sanitize@localhost -c commit.gpgsign=false \
     commit -q --no-verify -m 'staged tree'
