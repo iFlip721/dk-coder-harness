@@ -29,16 +29,24 @@ function combined(match: string, sep: string): string {
 }
 
 const CODE_BEFORE = /(?:\b(?:new|class|extends|implements)[ \t]+|[<.])$/
-const CODE_AFTER = /^(?:\.[A-Za-z_$]|\(|<|\[)/
+const CODE_AFTER = /^(?:\??\.[A-Za-z_$]|\(|<|\[)/
+const KEY_BEFORE = /(?:[{,][ \t]*|^[ \t]*)$/
+const KEY_AFTER = /^[ \t]*:(?!:)[ \t]*\S/
+/** A file name's extension: `deepseek.md` names a file, whose renamed form is kebab. */
+const FILE_EXTENSION = /^\.(?:[cm]?[jt]sx?|md|json|ya?ml|txt|png|svg|css)\b/
 const DECL_BEFORE = /\b(?:const|let|var|function|type|interface|enum)[ \t]+$/
 const DECL_AFTER = /^[ \t]*[=({<;]/
 const BRACE_BEFORE = /\b(?:import|export)\b[^\n{}]*\{[^\n{}]*$/
 const BRACE_AFTER = /^[ \t]*[,}]/
+const ELEMENT_BEFORE = /,[ \t]*$/
+const ELEMENT_AFTER = /^[ \t]*[\])]/
 
-/** True when a capitalized match sits in a code-shaped position on its own line. */
+/** True when a match sits in a code-shaped position on its own line: an operand, declaration, import, object key or last array element or argument. */
 function codeContext(head: string, tail: string): boolean {
   if (CODE_BEFORE.test(head) || CODE_AFTER.test(tail)) return true
+  if (KEY_BEFORE.test(head.slice(head.lastIndexOf('\n') + 1)) && KEY_AFTER.test(tail)) return true
   if (DECL_BEFORE.test(head) && DECL_AFTER.test(tail)) return true
+  if (ELEMENT_BEFORE.test(head) && ELEMENT_AFTER.test(tail)) return true
   return BRACE_BEFORE.test(head) && BRACE_AFTER.test(tail)
 }
 
@@ -54,6 +62,9 @@ function bare(match: string, before: string, after: string, tail: string, head: 
   if (before === '-' || after === '-' || before === '/' || after === '/') {
     return form === 'lower' ? 'coder-harness' : mode === 'path' ? 'CoderHarness' : 'Coder-Harness'
   }
+  if (mode === 'text' && codeContext(head, tail) && !(form === 'lower' && FILE_EXTENSION.test(tail))) {
+    return form === 'lower' ? 'coderHarness' : 'CoderHarness'
+  }
   if (form === 'cap' && codeContext(head, tail)) return 'CoderHarness'
   if (form === 'lower') return 'coder-harness'
   return mode === 'path' ? 'CoderHarness' : 'Coder-Harness'
@@ -68,6 +79,12 @@ interface MapRule {
 const TEXT_RULES: MapRule[] = [
   { label: 'deepseek-ai/deepseek-harness', re: /(?<!@)deepseek-ai\/deepseek-harness/gi, to: () => 'iFlip721/dk-coder-harness' },
   { label: '@deepseek-ai/', re: /@deepseek-ai\//gi, to: () => '@coder-harness/' },
+  // The scope or org name anywhere a slash does not follow: quoted path segments, regex-escaped and Windows separators, prose, `deepseek-ai-dsh-x` stems and `deepseek-aidsh-x` anchors.
+  {
+    label: 'deepseek-ai',
+    re: /(?<![\w.])@?deepseek-ai(?=dsh|[^\w/]|$)/gim,
+    to: (m) => (m.startsWith('@') ? '@coder-harness' : 'coder-harness'),
+  },
   { label: 'DeepSeek Harness', re: /deep[ \t]?seek[ \t]harness/gi, to: () => 'Coder-Harness' },
   {
     label: 'DeepSeekHarness',
@@ -148,12 +165,30 @@ export function renamePathSegment(segment: string): string {
   return transform(segment, [], 'path').text
 }
 
-const COMMAND = /(?<=^[ \t]*(?:[$>] )?|[`'"]|\$ |\bpnpm (?:run |exec )?|\bnpx |&& )dsh(?=[ \t]+\S|[`'"]|\s|$|[,;:)]|\.(?:\s|$))/gm
+const COMMAND = new RegExp(
+  [
+    // Line start (optionally after a `$ `/`> ` prompt): a subcommand or flag follows, or nothing.
+    /(?<=^[ \t]*(?:[$>] )?)dsh(?=[ \t]+(?:-|[a-z])|[ \t]*$)/.source,
+    // After `$ `, `pnpm ` or `npx `.
+    /(?<=\$ |\bpnpm (?:run |exec )?|\bnpx )dsh(?=[ \t]+\S|[`'"]|\s|$|[,;:)]|\.(?:\s|$))/.source,
+    // After a backtick or quote: arguments or a `dsh: ` diagnostic prefix follow.
+    /(?<=[`'"])dsh(?=[ \t]+[-\w]|:[ \t])/.source,
+    // Backtick-quoted inline code.
+    /(?<=`)dsh(?=`)/.source,
+    // Anywhere else, when a flag or one of the launcher's subcommands follows.
+    /(?<![\w@/.$-])dsh(?=[ \t]+(?:--?[a-z]|(?:web|headless|tui|plugin|rescue|sdk|acp)\b))/.source,
+  ].join('|'),
+  'gm',
+)
 
 /**
- * Rewrites the `dsh` executable to `cdh` where it is a command token: at the start of a line or
- * after `pnpm `, `npx `, `$ `, `&& `, a backtick or a quote. Never matches `dsh-<pkg>`, `DSH_`,
- * `.dsh/` or `dsh.client`.
+ * Rewrites the `dsh` executable to `cdh` where it is a command token: at the start of a line when a
+ * subcommand or flag (or nothing) follows; after `pnpm `, `npx ` or `$ `; after a backtick or
+ * quote when arguments or a `dsh: ` diagnostic prefix follow; as backtick-quoted inline code; and
+ * anywhere a flag or a launcher subcommand (`web`, `headless`, `tui`, `plugin`, `rescue`, `sdk`, `acp`)
+ * follows. A quoted bare `'dsh'`/`"dsh"`, a line-initial `dsh:` key and other code operands are
+ * identifiers (the package-manifest field and profile namespace) and are left alone, as are
+ * `dsh-<pkg>`, `DSH_`, `.dsh/` and `dsh.client`.
  *
  * @param text Input text.
  * @returns Rewritten text and the number of replacements.
