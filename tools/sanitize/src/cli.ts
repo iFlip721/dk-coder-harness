@@ -1,6 +1,8 @@
 import { parseArgs } from 'node:util'
 import { allowlist } from '../rules/allowlist.ts'
-import { rules } from '../rules/index.ts'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { Rule } from './rule.ts'
 import { runAudits } from './audit.ts'
 import { RepoContext, SanitizeError } from './context.ts'
 import { type RunReport, writeReport } from './report.ts'
@@ -17,6 +19,7 @@ async function main(): Promise<void> {
     ;({ values } = parseArgs({
       options: {
         root: { type: 'string' },
+        rules: { type: 'string' },
         report: { type: 'string' },
         until: { type: 'string' },
         only: { type: 'string' },
@@ -31,6 +34,9 @@ async function main(): Promise<void> {
   if (values.until !== undefined && !PHASES.includes(values.until as Phase)) {
     usage(`--until must be one of: ${PHASES.join(', ')}`)
   }
+  // `--rules <module>` swaps the rule set (tests use it); the default is the shipped catalog.
+  const rulesUrl = values.rules ? pathToFileURL(resolve(values.rules)).href : new URL('../rules/index.ts', import.meta.url).href
+  const { rules } = (await import(rulesUrl)) as { rules: Rule[] }
   const ctx = RepoContext.load(values.root)
   const report: RunReport = { rules: [] }
   if (values['upstream-sha']) report.upstreamSha = values['upstream-sha']

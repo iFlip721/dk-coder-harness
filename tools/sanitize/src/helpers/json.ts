@@ -5,7 +5,7 @@ import type { RepoContext } from '../context.ts'
 import { SanitizeError } from '../context.ts'
 import type { RuleResult } from '../rule.ts'
 import { cutLines, editYaml, parseYaml } from './yaml.ts'
-import { isMap, isScalar } from 'yaml'
+import { isMap, isScalar, isSeq } from 'yaml'
 import type { Node } from 'yaml'
 import { deletePaths } from './paths.ts'
 
@@ -188,4 +188,61 @@ export function deleteWorkspacePackages(ctx: RepoContext, dirs: string[]): RuleR
   const refs = removeTsconfigRefs(ctx, clean)
   for (const f of [...deps.changed, ...refs.changed]) changed.add(f)
   return { changed: [...changed].sort(), matched: clean.length, names }
+}
+
+/**
+ * Removes the `scripts` entries of the root `package.json` for which `predicate(key, command)` is true.
+ * @returns Changed paths and the number of removed scripts.
+ */
+export function removeRootScripts(ctx: RepoContext, predicate: (key: string, command: string) => boolean): RuleResult {
+  const file = 'package.json'
+  let text = ctx.read(file)
+  const doc = parseJsonc(file, text) as { scripts?: Record<string, unknown> }
+  const keys = Object.entries(doc?.scripts ?? {})
+    .filter(([key, command]) => typeof command === 'string' && predicate(key, command))
+    .map(([key]) => key)
+  if (keys.length === 0) return { changed: [], matched: 0 }
+  for (const key of keys) text = removeAt(text, ['scripts', key])
+  ctx.write(file, text)
+  return { changed: [file], matched: keys.length }
+}
+
+/**
+ * Removes workspace globs from the root `package.json` `workspaces` array and the `packages` list of
+ * `pnpm-workspace.yaml`, together with the comment lines directly above each removed list item.
+ * @returns Changed paths and the number of removed globs across both files.
+ */
+export function removeWorkspaceGlobs(ctx: RepoContext, globs: string[]): RuleResult {
+  const changed: string[] = []
+  let matched = 0
+  const manifest = 'package.json'
+  let text = ctx.read(manifest)
+  const workspaces = (parseJsonc(manifest, text) as { workspaces?: unknown })?.workspaces
+  if (Array.isArray(workspaces)) {
+    const indexes = workspaces.flatMap((w, i) => (globs.includes(w as string) ? [i] : []))
+    for (const i of indexes.reverse()) text = removeAt(text, ['workspaces', i])
+    if (indexes.length) {
+      ctx.write(manifest, text)
+      changed.push(manifest)
+      matched += indexes.length
+    }
+  }
+  const file = 'pnpm-workspace.yaml'
+  if (ctx.exists(file)) {
+    const yamlText = ctx.read(file)
+    const packages = parseYaml(yamlText).get('packages', true)
+    if (isSeq(packages)) {
+      const hits = packages.items.filter((n) => isScalar(n) && globs.includes(String(n.value)))
+      let out = yamlText
+      for (const n of hits.sort((a, b) => (b as Node).range![0] - (a as Node).range![0])) {
+        out = cutLines(out, (n as Node).range![0], (n as Node).range![1], false)
+      }
+      if (hits.length) {
+        ctx.write(file, out)
+        changed.push(file)
+        matched += hits.length
+      }
+    }
+  }
+  return { changed, matched }
 }
