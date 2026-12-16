@@ -32,6 +32,30 @@ describe('removeTestCases', () => {
     expect(existsSync(join(ctx.root, 'a.spec.ts'))).toBe(false)
   })
 
+  it('removes describe blocks left without a test case, nested ones included', () => {
+    const src = [
+      "import { afterEach, describe, it } from 'vitest'",
+      '',
+      "describe('analytics', () => {",
+      '  afterEach(() => {})',
+      "  describe.each([1])('inner %s', () => {",
+      "    it('tracks', () => { track('productAnalytics') })",
+      '  })',
+      '})',
+      '',
+      "describe('kept', () => {",
+      "  it('works', () => {})",
+      "  it('tracks', () => { track('productAnalytics') })",
+      '})',
+      '',
+    ].join('\n')
+    const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src }))
+    expect(removeTestCases(ctx, ['*.ts'], [/productAnalytics/])).toEqual({ changed: ['a.spec.ts'], matched: 2 })
+    expect(readFileSync(join(ctx.root, 'a.spec.ts'), 'utf8')).toBe(
+      "import { describe, it } from 'vitest'\ndescribe('kept', () => {\n  it('works', () => {})\n})\n",
+    )
+  })
+
   it('leaves files without a matching case untouched', () => {
     const src = "import { report } from './report.ts'\nreport('productAnalytics')\n"
     const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src }))
