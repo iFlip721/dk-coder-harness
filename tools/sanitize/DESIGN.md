@@ -46,7 +46,7 @@ It must stay current with upstream automatically. Hand-maintaining about 90,000 
 - The `LICENSE` copyright notice must be kept (MIT condition).
 - External npm packages published under `@deepseek-ai/` that are not in this repository (`@deepseek-ai/libreoffice-kit*`, consumed by `skill-office`) cannot be renamed without republishing them.
 - Node `^24.22.3 || >=26.13.1`, pnpm 11.28.5 (from `package.json`).
-- The repo's pnpm workspace globs do not include `tools/`. The sanitizer's own install must run with `--ignore-workspace`.
+- The repo's pnpm workspace globs do not include `tools/`. `tools/sanitize/pnpm-workspace.yaml` makes the sanitizer its own workspace root and allows only the esbuild install script (pnpm 11 `strictDepBuilds`).
 
 ## Branch model
 
@@ -282,7 +282,7 @@ Triggers: `workflow_run` on successful completion of "Sync fork with upstream", 
 
 1. Check out `master` (full history) with `persist-credentials: false`, so code run from the checkout or the staged tree cannot reuse a token.
 2. Resolve the upstream SHA: add `upstream` (`deepseek-ai/deepseek-harness`), fetch its `master`, and take `git merge-base HEAD upstream/master`. The job exports it as the `upstream-sha` output.
-3. Set up Node 24.22.3+ and pnpm 11.28.5. In `tools/sanitize`: `pnpm install --ignore-workspace --frozen-lockfile`, `pnpm test`, `pnpm typecheck`.
+3. Set up Node 24.22.3+ and pnpm 11.28.5. In `tools/sanitize`: `pnpm install --frozen-lockfile`, `pnpm test`, `pnpm typecheck`.
 4. `scripts/stage.sh $OUT --upstream-sha <sha>`: archive `HEAD`, run the sanitizer, refresh the lockfile, audit it, and write the NUL-separated file list `$OUT.files`. `stage.sh` refuses to run while `tools/sanitize` has uncommitted or untracked changes, because the archive would not contain them (`STAGE_ALLOW_DIRTY_SANITIZER=1` downgrades the refusal to a warning for local iteration).
 5. `scripts/gate.sh $OUT`: install with `--frozen-lockfile`, typecheck and build.
 6. Free runner disk space (remove preinstalled SDKs, prune Docker) and fail when less than 20 GB is free, then `scripts/docker-smoke.sh`: build the image and run it on an internal Docker network with no outbound route; it must start, pass its healthcheck and serve the app shell (egress check).
