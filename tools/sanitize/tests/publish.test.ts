@@ -30,33 +30,38 @@ function fixture(files: Record<string, string>, listed: string[] = Object.keys(f
 }
 
 /**
- * A `gh` stand-in for the pull-request calls publish.sh makes. It keeps one PR in `<state>/pr`, merges it in the bare
- * origin with a real merge commit (base tip first parent, head second), deletes the head branch, and logs each call.
+ * A `gh api` stand-in for the REST pull-request calls publish.sh makes. It keeps one PR in `<state>/pr`, merges it in
+ * the bare origin with a real merge commit (base tip first parent, head second), and logs each call.
  */
 const GH_STUB = `#!/usr/bin/env bash
 set -euo pipefail
 echo "$*" >>"$STUB_STATE/calls"
 pr="$STUB_STATE/pr"
-case "$1 $2" in
-  "pr list") if [ -f "$pr" ] && [ "$(cut -d' ' -f4 "$pr")" = open ]; then cut -d' ' -f1 "$pr"; fi ;;
-  "pr create")
-    shift 2
-    while [ "$#" -gt 0 ]; do case "$1" in --base) b="$2"; shift 2 ;; --head) h="$2"; shift 2 ;; *) shift ;; esac; done
-    echo "1 $b $h open" >"$pr"; echo "https://example.invalid/pull/1" ;;
-  "pr view")
-    case "$*" in
-      *mergeable*) echo MERGEABLE ;;
-      *mergeCommit*) cat "$STUB_STATE/merge" 2>/dev/null || true ;;
-    esac ;;
-  "pr merge")
+[ "$1" = api ] || { echo "gh stub: unexpected call: $*" >&2; exit 1; }
+shift
+method=GET; path=''; b=''; h=''
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -X) method="$2"; shift 2 ;;
+    -f|-F) case "$2" in base=*) b="\${2#base=}" ;; head=*) h="\${2#head=}" ;; esac; shift 2 ;;
+    --jq) shift 2 ;;
+    repos/*) path="$1"; shift ;;
+    *) shift ;;
+  esac
+done
+case "$method $path" in
+  "GET "*"/pulls?"*)
+    if [ -f "$pr" ] && [ "$(cut -d' ' -f4 "$pr")" = open ] && [[ "$path" == *":$(cut -d' ' -f3 "$pr")" ]]; then cut -d' ' -f1 "$pr"; fi ;;
+  "POST "*/pulls) echo "1 $b $h open" >"$pr"; printf 'HTTP/2.0 201 Created\\n\\n{"number":1}\\n' ;;
+  "GET "*/pulls/*) echo true ;;
+  "PUT "*/merge)
     read -r n b h _ <"$pr"
     g() { git --git-dir="$STUB_BARE" -c user.name=gh -c user.email=gh@t "$@"; }
     base="$(g rev-parse "refs/heads/$b")"; head="$(g rev-parse "refs/heads/$h")"
     merge="$(g commit-tree "$head^{tree}" -p "$base" -p "$head" -m "Merge pull request #$n")"
     g update-ref "refs/heads/$b" "$merge" "$base"
-    g update-ref -d "refs/heads/$h"
-    echo "$merge" >"$STUB_STATE/merge"; echo "$n $b $h merged" >"$pr" ;;
-  *) echo "gh stub: unexpected call: $*" >&2; exit 1 ;;
+    echo "$n $b $h merged" >"$pr"; echo "$merge" ;;
+  *) echo "gh stub: unexpected call: $method $path" >&2; exit 1 ;;
 esac
 `
 
@@ -71,7 +76,7 @@ function publishLive(f: ReturnType<typeof fixture>, sha = 'abcdef1234') {
   const r = spawnSync(publish, ['--out', f.out, '--report-md', `${f.out}.report.md`, '--upstream-sha', sha], {
     cwd: f.work,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_STATE: state, STUB_BARE: f.bare },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_STATE: state, STUB_BARE: f.bare, GITHUB_REPOSITORY: 'owner/repo' },
   })
   const calls = existsSync(join(state, 'calls')) ? readFileSync(join(state, 'calls'), 'utf8').trim().split('\n') : []
   return { ...r, calls }
@@ -158,9 +163,10 @@ describe('publish.sh live path (local bare origin, gh stand-in)', () => {
     expect(spawnSync('git', [`--git-dir=${f.bare}`, 'merge-base', 'master', tip]).status).toBe(1)
     expect(remote(f, 'ls-tree', '-r', '--name-only', tip).split('\n')).toEqual(['a.txt', 'package.json'])
     expect(remote(f, 'for-each-ref', '--format=%(refname)', 'refs/heads/sanitize/run-*')).toBe('')
-    expect(first.calls.filter((c) => /^pr (create|merge)/.test(c))).toEqual([
-      'pr create --base sanitize/coder-harness --head sanitize/run-abcdef1 --title Sanitize upstream abcdef1 --body-file ' + `${f.out}.report.md`,
-      'pr merge 1 --merge --delete-branch',
+    expect(first.calls.filter((c) => / -X (POST|PUT) /.test(c))).toEqual([
+      'api -X POST repos/owner/repo/pulls -f base=sanitize/coder-harness -f head=sanitize/run-abcdef1 -f title=Sanitize upstream abcdef1 -F ' +
+        `body=@${f.out}.report.md --include`,
+      'api -X PUT repos/owner/repo/pulls/1/merge -f merge_method=merge --jq .sha',
     ])
 
     const again = publishLive(f)
@@ -189,7 +195,7 @@ describe('publish.sh live path (local bare origin, gh stand-in)', () => {
     writeFileSync(join(f.base, 'gh-state', 'pr'), '1 sanitize/coder-harness sanitize/run-1234567 open\n')
     const r = publishLive(f, '1234567890')
     expect(r.status, r.stderr).toBe(0)
-    expect(r.calls.filter((c) => c.startsWith('pr create'))).toHaveLength(1)
+    expect(r.calls.filter((c) => c.includes('-X POST'))).toHaveLength(1)
     const tip = remote(f, 'rev-parse', BRANCH)
     expect(remote(f, 'show', `${tip}:a.txt`)).toBe('two')
     expect(remote(f, 'log', '--format=%s', '-1', `${tip}^2`)).toBe('sanitize: upstream 1234567')

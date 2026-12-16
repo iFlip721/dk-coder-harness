@@ -134,39 +134,51 @@ echo "snapshot commit $commit for $run_branch (tree $new_tree, parent $base)"
 git diff --shortstat "$base" "$commit" || true
 
 # 5. Push, PR, merge, verify.
+# Pull-request calls use the REST API with an explicit repository: fine-grained tokens are refused by the GraphQL
+# createPullRequest mutation that `gh pr create` sends, and an implicit repository could resolve to a fork's parent.
+repo="${GITHUB_REPOSITORY:-}"
+if [ -z "$repo" ]; then
+  url="$(git remote get-url origin)"
+  repo="${url#*github.com[:/]}"
+  repo="${repo%.git}"
+fi
 if [ "$dry_run" = true ]; then
   say "would push $run_branch ($commit) to origin"
-  say "would run: gh pr create --base $branch --head $run_branch --title 'Sanitize upstream $short' --body-file $report_md"
-  say "would run: gh pr merge <pr> --merge --delete-branch"
+  say "would run: gh api -X POST repos/$repo/pulls (base $branch, head $run_branch, title 'Sanitize upstream $short', body $report_md)"
+  say "would run: gh api -X PUT repos/$repo/pulls/<pr>/merge (merge_method merge), then delete $run_branch"
   say "would verify: git ls-remote origin $branch equals the PR merge commit"
   exit 0
 fi
+case "$repo" in */*) ;; *) echo "cannot determine the GitHub repository (set GITHUB_REPOSITORY=owner/name)" >&2; exit 2 ;; esac
+owner="${repo%%/*}"
 stale="$(git ls-remote origin "refs/heads/$run_branch" | cut -f1)"
 if [ -n "$stale" ]; then
   git push "--force-with-lease=$run_branch:$stale" origin "$commit:refs/heads/$run_branch"
 else
   git push origin "$commit:refs/heads/$run_branch"
 fi
-pr="$(gh pr list --base "$branch" --head "$run_branch" --state open --json number --jq '.[0].number // empty')"
+open_pr() { gh api "repos/$repo/pulls?state=open&base=$branch&head=$owner:$run_branch" --jq '.[0].number // empty'; }
+pr="$(open_pr)"
 if [ -z "$pr" ]; then
-  gh pr create --base "$branch" --head "$run_branch" --title "Sanitize upstream $short" --body-file "$report_md"
-  pr="$(gh pr list --base "$branch" --head "$run_branch" --state open --json number --jq '.[0].number')"
+  if ! gh api -X POST "repos/$repo/pulls" -f "base=$branch" -f "head=$run_branch" -f "title=Sanitize upstream $short" \
+    -F "body=@$report_md" --include >"$scratch/pr-create" 2>&1; then
+    echo "pull request create failed:" >&2
+    cat "$scratch/pr-create" >&2
+    exit 1
+  fi
+  pr="$(open_pr)"
 fi
+[ -n "$pr" ] || { echo "no open pull request from $run_branch into $branch after create" >&2; exit 1; }
 # GitHub computes mergeability asynchronously after create.
 mergeable=''
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  mergeable="$(gh pr view "$pr" --json mergeable --jq .mergeable)"
-  [ "$mergeable" = MERGEABLE ] && break
+  mergeable="$(gh api "repos/$repo/pulls/$pr" --jq .mergeable)"
+  [ "$mergeable" = true ] && break
   sleep 3
 done
-[ "$mergeable" = MERGEABLE ] || { echo "PR #$pr is not mergeable (state: $mergeable)" >&2; exit 1; }
-gh pr merge "$pr" --merge --delete-branch
-merge=''
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  merge="$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty')"
-  [ -n "$merge" ] && break
-  sleep 3
-done
+[ "$mergeable" = true ] || { echo "PR #$pr is not mergeable (mergeable: $mergeable)" >&2; exit 1; }
+merge="$(gh api -X PUT "repos/$repo/pulls/$pr/merge" -f merge_method=merge --jq .sha)"
+git push origin --delete "$run_branch"
 head_sha="$(git ls-remote origin "refs/heads/$branch" | cut -f1)"
 if [ -z "$merge" ] || [ "$merge" != "$head_sha" ]; then
   echo "verification failed: PR #$pr merge commit '$merge' != origin/$branch '$head_sha'" >&2
