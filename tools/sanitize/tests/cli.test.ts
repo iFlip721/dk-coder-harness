@@ -81,3 +81,25 @@ describe('cli --only', () => {
     expect(existsSync(join(root, 'a.txt'))).toBe(true)
   })
 })
+
+describe('cli --audit-only', () => {
+  it('audits only the listed files with the shipped allowlist and runs no rules', () => {
+    const root = makeTree({ 'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit@1.0.0': {}\n", '.github/workflows/x.yml': 'name: DeepSeek\n' })
+    expect(run('--root', root, '--audit-only', 'pnpm-lock.yaml').status).toBe(0)
+    expect(existsSync(join(root, '.github/workflows/x.yml'))).toBe(true)
+  })
+
+  it('exits 1 with code audit on a hit in a listed file', () => {
+    const root = makeTree({ 'pnpm-lock.yaml': "'@deepseek-ai/dsh-old@1.0.0': {}\n" })
+    const r = run('--root', root, '--audit-only', 'pnpm-lock.yaml')
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('code: audit')
+    expect(r.stderr).toContain('pnpm-lock.yaml:1')
+  })
+
+  it('exits 2 for a listed file that does not exist or with rule options', () => {
+    const root = makeTree({ 'a.txt': 'a' })
+    expect(run('--root', root, '--audit-only', 'missing.yaml').status).toBe(2)
+    expect(run('--root', root, '--audit-only', 'a.txt', '--only', 'workflows/delete').status).toBe(2)
+  })
+})
