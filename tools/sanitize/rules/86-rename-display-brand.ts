@@ -30,6 +30,13 @@ const EDITS: ExactEdit[] = [
     to: `<meta name="apple-mobile-web-app-title" content="${BRAND}" />`,
   },
   { file: 'apps/web/index.html', from: '<title>DSH Local Build</title>', to: `<title>${BRAND} Local Build</title>` },
+  { file: 'apps/web/public/manifest.webmanifest', from: '"short_name": "DSH"', to: `"short_name": "${BRAND}"` },
+  {
+    file: 'apps/web/tests/pwa-manifest.e2e.ts',
+    from: `'<meta name="apple-mobile-web-app-title" content="DSH" />'`,
+    to: `'<meta name="apple-mobile-web-app-title" content="${BRAND}" />'`,
+  },
+  { file: 'apps/web/tests/pwa-manifest.e2e.ts', from: "short_name: 'DSH',", to: `short_name: '${BRAND}',` },
   { file: 'apps/web/vite.config.ts', from: "'DSH Local Build'", to: `'${BRAND} Local Build'` },
   { file: 'apps/web/vite.config.ts', from: "'<title>DSH Local Build</title>'", to: `'<title>${BRAND} Local Build</title>'` },
   { file: 'apps/web/tests/built-boot.expected.client.e2e.ts', from: "'DSH Local Build'", to: `'${BRAND} Local Build'` },
@@ -45,6 +52,6 @@ const EDITS: ExactEdit[] = [
 export const renameDisplayBrand = defineRule({
   id: 'rename/display-brand',
   phase: 'rename-contents',
-  description: 'Rename the DSH display brand to Coder-Harness in the Web title, the brand locale strings and their test expectations',
+  description: 'Rename the DSH display brand to Coder-Harness in the Web title, PWA manifest, brand locale strings and their test expectations',
   apply: (ctx) => editExact(ctx, EDITS),
 })
