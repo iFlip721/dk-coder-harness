@@ -3,7 +3,7 @@ import { type AllowEntry, runAudits } from '../src/audit.ts'
 import { RepoContext } from '../src/context.ts'
 import { renderMarkdown } from '../src/report.ts'
 import { allowlist } from '../rules/allowlist.ts'
-import { makeTree, type TreeSpec } from './helpers.ts'
+import { makeTree, PI_AI_ALLOWED_ROWS, type TreeSpec } from './helpers.ts'
 
 const audit = (spec: TreeSpec, allow: AllowEntry[] = []) => runAudits(RepoContext.load(makeTree(spec)), allow)
 
@@ -80,6 +80,7 @@ describe('runAudits', () => {
       LICENSE: 'Copyright (c) 2026 DeepSeek\n',
       'packages/x/package.json': '{"@deepseek-ai/libreoffice-kit":"1"}\n',
       'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit-linux-x64@1': {}\n",
+      ...PI_AI_ALLOWED_ROWS,
     }, allowlist)
     expect(r).toEqual({ hits: [], staleAllow: [], ok: true })
   })
