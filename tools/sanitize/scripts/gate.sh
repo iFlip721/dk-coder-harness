@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the sanitized-tree gate in <out-dir>: lockfile refresh, frozen install, typecheck, then build.
+# Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, then build.
+# The lockfile is not refreshed here: stage.sh writes it, and --frozen-lockfile checks it.
 # A staged tree without .git gets a one-commit repository first, because the build records `git rev-parse HEAD`.
 # Usage: scripts/gate.sh <out-dir> [--skip-build]
 # Exits non-zero on the first failing step. Extra pnpm install flags can be passed through GATE_INSTALL_FLAGS.
@@ -32,8 +33,6 @@ if [ ! -e .git ]; then
     commit -q --no-verify -m 'staged tree'
 fi
 # shellcheck disable=SC2086 # GATE_INSTALL_FLAGS is a deliberately word-split flag list.
-pnpm install --lockfile-only ${GATE_INSTALL_FLAGS:-}
-# shellcheck disable=SC2086
 pnpm install --frozen-lockfile ${GATE_INSTALL_FLAGS:-}
 pnpm run typecheck
 if [ "$skip_build" = false ]; then
