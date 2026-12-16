@@ -1,4 +1,5 @@
 import { posix } from 'node:path'
+import { SanitizeError } from '../src/context.ts'
 import type { RepoContext } from '../src/context.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editCounted, editExact, replaceText } from '../src/helpers/text.ts'
@@ -437,6 +438,138 @@ export const removeDeletedPathTestReferences = defineRule({
       removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/python\/sdk\/pyproject\.toml/], 1),
       removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/stale notices/], 1),
     ),
+})
+
+const RESCOPE_SPEC = 'scripts/rescope-vendor.spec.ts'
+const BUILD_SPEC = 'scripts/build.spec.ts'
+const CORPUS_SPEC = 'packages/test-support/llm-replay/tests/session-format-corpus.spec.ts'
+const CORPUS_INVENTORY = 'packages/test-support/llm-replay/tests/session-format-corpus-inventory.ts'
+
+/**
+ * Removes `'<path>': { ... },` entries (with a preceding own-line comment) from the Session corpus inventory whose
+ * fixture no longer exists, so the inventory names only fixtures the corpus spec still reads.
+ */
+function removeMissingCorpusFixtures(ctx: RepoContext): RuleResult {
+  return replaceText(ctx, [CORPUS_INVENTORY], (text) => {
+    let count = 0
+    const missing = (path: string): boolean => {
+      const gone = !ctx.exists(path)
+      if (gone) count++
+      return gone
+    }
+    const next = text
+      .replace(/(?:^ {2}\/\/[^\n]*\n)?^ {2}'([^']+)': \{\n[\s\S]*?^ {2}\},\n/gm, (entry, path: string) => (missing(path) ? '' : entry))
+      .replace(/^ {2}'([^']+\.jsonl)',\n/gm, (entry, path: string) => (missing(path) ? '' : entry))
+    return { text: next, count }
+  })
+}
+
+/**
+ * Tests that read files other rules deleted: the Desktop app and its icon sources, the Python SDK and runtime, the
+ * recorded-session snapshots (dead/snapshots), the analytics modules (dead/analytics-*), the Desktop build step, the
+ * published-docs staging, the telemetry row, and the Desktop-profile Browser row. Each edit removes only the cases or
+ * assertions that read the deleted file; a spec whose every case does is deleted.
+ */
+export const removeDeletedFileTestCases = defineRule({
+  id: 'dead/deleted-file-test-cases',
+  phase: 'detach',
+  description: 'Remove test cases and assertions that read files the delete and detach rules removed (Desktop, Python, snapshots, analytics)',
+  apply: (ctx) =>
+    mergeResults(
+      // TILE_SOURCE is the deleted Desktop icon.
+      removeCountedTestCases(ctx, 'apps/web/tests/app-icons.spec.ts', [/readFile\(TILE_SOURCE\b/], 5),
+      removeCountedTestCases(ctx, 'scripts/primary-runtime/prepare.spec.ts', [/python\/sdk-runtime\/platforms\.json/, /apps\/desktop\/package\.json/], 2),
+      removeCountedTestCases(ctx, 'scripts/verify-runtime-closure.spec.ts', [/'apps\/desktop\/package\.json'/], 1),
+      removeCountedTestCases(ctx, 'scripts/verify-repository-references.spec.ts', [/const file = 'python\/sdk\/uv\.lock'/], 1),
+      removeCountedTestCases(ctx, 'apps/web/tests/scaffold-generation.spec.ts', [/snapshots\/session\/(?:skill-load|text-turn)\//], 2),
+      // Its only case migrates the recorded sdk and session snapshot pairs that dead/snapshots deleted.
+      removeCountedTestCases(ctx, 'packages/session/session-format-v3-to-v4/tests/corpus.spec.ts', [/snapshots\/\$\{profile\}/], 1),
+      editExact(ctx, [
+        {
+          file: 'packages/deliverables/deliverable-file-references/tests/prompt.spec.ts',
+          from: /^ {4}\/\/ Only live request pins track current guidance; [^\n]*\n {4}for \(const scenario of \['fresh-round-trip'[\s\S]*?\n {4}\}\n\n {4}for \(const scenario of \['desktop-context'[\s\S]*?\n {4}\}\n\n/m,
+          to: '',
+        },
+        { file: 'packages/deliverables/deliverable-file-references/tests/prompt.spec.ts', from: "import { readFile } from 'node:fs/promises'\n", to: '' },
+        // The Python SDK executable fixtures record events of the deleted DeepSeek Session-log package.
+        { file: CORPUS_SPEC, from: "const fixtures = ['snapshots', 'packages', 'scripts/snapshots/python-sdk-single-exe']", to: "const fixtures = ['snapshots', 'packages']" },
+        { file: 'apps/cli/tests/resolved-profile-boot.spec.ts', from: "          { id: 'session-telemetry-otel', name: 'telemetry' },\n", to: '' },
+        { file: 'apps/cli/tests/resolved-profile-boot.spec.ts', from: /^ *expect\(rows\.find\(row => row\.id === 'session-telemetry-otel'\)\?\.disabled\)\.toBe\(true\)\n/m, to: '' },
+        {
+          file: 'packages/test-support/client-runtime/tests/assembly-bundle-roster.client.spec.ts',
+          from: /^ {4}expect\(bundleRoster\(WEB_PROFILE_BUNDLES, undefined, profileScope\('desktop'\)\)[^\n]*\n {6}\.toContain\('@deepseek-ai\/dsh-client-ui-sidebar-browser'\)\n/m,
+          to: '',
+        },
+        { file: BUILD_SPEC, from: "  'desktop-bundle': ['host-bundle'],\n  'client-src': ['desktop-bundle'],\n", to: "  'client-src': ['host-bundle'],\n" },
+        {
+          file: BUILD_SPEC,
+          from: "    expect(staging('build')).toBe(true)\n    expect(staging('build:official')).toBe(true)\n    for (const name of ['build:artifacts',",
+          to: "    for (const name of ['build', 'build:official', 'build:artifacts',",
+        },
+        { file: BUILD_SPEC, from: "it('stages the published documentation only for the build and build:official scripts'", to: "it('stages the published documentation for no package script'" },
+        // runCiBench no longer records the Desktop bundle step.
+        {
+          file: 'scripts/compile-referenced-projects.spec.ts',
+          from: "toThrow('host compiler exited with')\n    expect(commands()).toHaveLength(7)",
+          to: "toThrow('host compiler exited with')\n    expect(commands()).toHaveLength(6)",
+        },
+        { file: 'scripts/coverage-exempt.ts', from: "  { filter: 'scripts/persistence-schema.spec.ts', exclude: 'scripts/persistence-schema.spec.ts' },\n", to: '' },
+        { file: RESCOPE_SPEC, from: "    'packages/client/ui-agent-preset/src/client/analytics.ts',\n    'packages/client/ui-agent-preset/tests/analytics.client.spec.ts',\n", to: '' },
+        {
+          file: RESCOPE_SPEC,
+          from: "    'packages/client/ui-conversation/src/client/input/submission-analytics.ts',\n    'packages/client/ui-conversation/tests/service-orchestration.client.spec.ts',\n",
+          to: '',
+        },
+        { file: RESCOPE_SPEC, from: "    'packages/client/ui-entry-customization/tests/menu.client.spec.tsx',\n", to: '' },
+        { file: RESCOPE_SPEC, from: "    ['packages/client/ui-conversation/src/client/input/submission-analytics.ts', 1],\n", to: '' },
+        { file: RESCOPE_SPEC, from: "    ['packages/client/ui-entry-customization/tests/menu.client.spec.tsx', 1],\n", to: '' },
+      ]),
+      removeMissingCorpusFixtures(ctx),
+    ),
+})
+
+const LINK_ROW_READMES = ['packages/README*.md', 'packages/*/README*.md', 'docs/subsystems/README*.md']
+const DOC_BUDGETS = 'scripts/doc-budgets.manifest.json'
+
+/**
+ * Removes Markdown table rows whose first-cell link points at a deleted file or package README, and doc-budget
+ * manifest entries for deleted files, so `verify-doc-ownership` and `verify-doc-budgets` see no stale reference.
+ */
+export const removeDeletedDocReferences = defineRule({
+  id: 'dead/deleted-doc-references',
+  phase: 'detach',
+  description: 'Remove emptied package groups, and README index rows and doc-budget entries that name a deleted package or document',
+  apply: (ctx) => {
+    // A package group whose packages were all deleted keeps only its README files; the group goes with them.
+    const emptyGroups = ctx.glob('packages/*/README.md')
+      .map((readme) => posix.dirname(readme))
+      .filter((group) => ctx.glob(`${group}/*/package.json`).length === 0)
+    const result = mergeResults(
+      deletePaths(ctx, emptyGroups),
+      replaceText(ctx, LINK_ROW_READMES, (text, path) => {
+        let count = 0
+        const dir = posix.dirname(path)
+        const next = text.replace(/^\| \[[^\]\n]*\]\(([^)#\s]+)(?:#[^)]*)?\)[^\n]*\n/gm, (row, target: string) => {
+          if (/^[a-z]+:/.test(target) || ctx.exists(posix.join(dir, target))) return row
+          count++
+          return ''
+        })
+        return { text: next, count }
+      }),
+      replaceText(ctx, [DOC_BUDGETS], (text) => {
+        let count = 0
+        const next = text.replace(/^ {2}"([^"]+)": \{[^\n]*\},?\n/gm, (entry, path: string) => {
+          if (ctx.exists(path)) return entry
+          count++
+          return ''
+        })
+        // A removed last entry leaves the new last entry with a trailing comma.
+        return { text: next.replace(/,(\n\}\n?)$/, '$1'), count }
+      }),
+    )
+    if (result.matched === 0) throw new SanitizeError('no-match', 'no README index row or doc budget names a deleted file')
+    return result
+  },
 })
 
 const SDK_SERVER_APPLY_SPEC = 'packages/sdk/server/tests/plugin-apply.spec.ts'

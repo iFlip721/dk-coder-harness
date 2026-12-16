@@ -67,6 +67,19 @@ export const renameCommandRule = defineRule({
       // Regular expressions that read the `dsh: ` diagnostic prefix the product now writes as `cdh: `.
       editCounted(ctx, 'packages/bundle/headless/tests/headless.spec.ts', [['/^dsh: Cannot read properties of null/', '/^cdh: Cannot read properties of null/']]),
       editCounted(ctx, 'apps/cli/tests/web-agent-shutdown.e2e.ts', [['/dsh: fatal|', '/cdh: fatal|']]),
+      editCounted(ctx, 'packages/experimental/inspector/tests/plugin.host.spec.ts', [['/^dsh inspector: devtools:', '/^cdh inspector: devtools:']]),
+      editCounted(ctx, 'packages/experimental/inspector/tests/bootstrap-route.host.spec.ts', [['/^dsh inspector:/u', '/^cdh inspector:/u']]),
+      editCounted(ctx, 'packages/sdk/client/tests/sdk-client.spec.ts', [['waiting for dsh profile', 'waiting for cdh profile']]),
+      editCounted(ctx, 'apps/cli/tests/source-launch.compat.spec.ts', [['rootPackage.scripts?.dsh)', 'rootPackage.scripts?.cdh)']]),
+      // The launcher's help names its program `cdh`, like its usage lines; the bare `'dsh'` identifier is left alone above.
+      editCounted(ctx, 'apps/cli/src/args.ts', [[".name('dsh')", ".name('cdh')"]]),
+      // Generated CLI help pages name the command they document; the gate's launcher inventory names the renamed bin.
+      editCounted(ctx, 'scripts/gen-cli-help.ts', [["['dsh', ...args]", "['cdh', ...args]", 2]]),
+      editCounted(ctx, 'scripts/gen-cli-help.spec.ts', [["['dsh'], ['cdh plugin']", "['cdh'], ['cdh plugin']", 2]]),
+      editCounted(ctx, 'scripts/verify-application-entrypoints.ts', [["['apps/cli/package.json', { dsh: 'lib/bin.js' }]", "['apps/cli/package.json', { cdh: 'lib/bin.js' }]"]]),
+      // App-boot prefixes these diagnostics with its `binName` parameter, which defaults to the `'dsh'` identifier; the
+      // command rename above rewrote the quoted expectations to `cdh: `.
+      editCounted(ctx, 'packages/mcp/mcp-manager/tests/composition.spec.ts', [["toContain('cdh: warning: ", "toContain('dsh: warning: ", 5]]),
     )
   },
 })

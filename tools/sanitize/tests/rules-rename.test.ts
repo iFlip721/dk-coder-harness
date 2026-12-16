@@ -66,6 +66,15 @@ const SDK_LAUNCH = {
   'packages/sdk/client/tests/launch.spec.ts': "        .toThrow('declares no dsh executable')\n",
   'packages/bundle/headless/tests/headless.spec.ts': "err: 'dsh: reasoning:\\nx\\ndsh: SERVER: y\\n'\nexpect(err).toMatch(/^dsh: Cannot read properties of null/)\n",
   'apps/cli/tests/web-agent-shutdown.e2e.ts': 'expect(stderr).not.toMatch(/dsh: fatal|other/u)\n',
+  'packages/experimental/inspector/tests/plugin.host.spec.ts': 'expect(log).toHaveBeenCalledWith(expect.stringMatching(/^dsh inspector: devtools:\\/\\//u))\n',
+  'packages/experimental/inspector/tests/bootstrap-route.host.spec.ts': 'expect(log).not.toHaveBeenCalledWith(expect.stringMatching(/^dsh inspector:/u))\n',
+  'packages/sdk/client/tests/sdk-client.spec.ts': '.rejects.toThrow(/initialize timed out after 50ms waiting for dsh profile "p"/)\n',
+  'apps/cli/tests/source-launch.compat.spec.ts': "expect(rootPackage.scripts?.dsh).toBe('x')\n",
+  'apps/cli/src/args.ts': "    .name('dsh')\n",
+  'scripts/gen-cli-help.ts': "const invocation = ['dsh', ...args].join(' ')\nthrow new Error(`${['dsh', ...args].join(' ')} --help`)\n",
+  'scripts/gen-cli-help.spec.ts': "      ['dsh'], ['dsh plugin'], ['dsh web'],\n      ['dsh'], ['dsh plugin'],\n",
+  'scripts/verify-application-entrypoints.ts': "  ['apps/cli/package.json', { dsh: 'lib/bin.js' }],\n",
+  'packages/mcp/mcp-manager/tests/composition.spec.ts': "expect(warning).toContain('dsh: warning: 1 entry did not activate')\n".repeat(5),
 }
 
 describe('rename/command', () => {
@@ -92,6 +101,17 @@ describe('rename/command', () => {
       "err: 'cdh: reasoning:\\nx\\ncdh: SERVER: y\\n'\nexpect(err).toMatch(/^cdh: Cannot read properties of null/)\n",
     )
     expect(read(root, 'apps/cli/tests/web-agent-shutdown.e2e.ts')).toBe('expect(stderr).not.toMatch(/cdh: fatal|other/u)\n')
+    expect(read(root, 'packages/experimental/inspector/tests/plugin.host.spec.ts')).toContain('/^cdh inspector: devtools:')
+    expect(read(root, 'packages/experimental/inspector/tests/bootstrap-route.host.spec.ts')).toContain('/^cdh inspector:/u')
+    expect(read(root, 'packages/sdk/client/tests/sdk-client.spec.ts')).toContain('waiting for cdh profile')
+    expect(read(root, 'apps/cli/tests/source-launch.compat.spec.ts')).toBe("expect(rootPackage.scripts?.cdh).toBe('x')\n")
+    // The launcher's program name and the generated help pages follow the command; the bin inventory follows the bin key.
+    expect(read(root, 'apps/cli/src/args.ts')).toBe("    .name('cdh')\n")
+    expect(read(root, 'scripts/gen-cli-help.ts')).toBe("const invocation = ['cdh', ...args].join(' ')\nthrow new Error(`${['cdh', ...args].join(' ')} --help`)\n")
+    expect(read(root, 'scripts/gen-cli-help.spec.ts')).toBe("      ['cdh'], ['cdh plugin'], ['cdh web'],\n      ['cdh'], ['cdh plugin'],\n")
+    expect(read(root, 'scripts/verify-application-entrypoints.ts')).toBe("  ['apps/cli/package.json', { cdh: 'lib/bin.js' }],\n")
+    // App-boot's binName diagnostics keep the `dsh` identifier, so their expectations are restored after the token rename.
+    expect(read(root, 'packages/mcp/mcp-manager/tests/composition.spec.ts')).toBe("expect(warning).toContain('dsh: warning: 1 entry did not activate')\n".repeat(5))
   })
 
   it('renames every caller of a renamed dsh-<name> bin, leaving package names alone', async () => {
