@@ -15,3 +15,10 @@ export function makeTree(spec: TreeSpec): string {
   }
   return root
 }
+
+/** Files whose lines satisfy the shipped allowlist's pi-ai `deepseek` rows (rule 50 keeps the provider id excluded). */
+export const PI_AI_ALLOWED_ROWS: Record<string, string> = {
+  'packages/llm/llm-pi-ai/src/catalog.ts':
+    "  'deepseek': true,\n// thinkingFormat: deepseek\nbuiltinProviders().filter(provider => provider.id !== 'deepseek')\n",
+  'packages/llm/llm-pi-ai/scripts/gen-provider-data.ts': "type T = Exclude<BuiltinProvider, 'deepseek'>\n",
+}

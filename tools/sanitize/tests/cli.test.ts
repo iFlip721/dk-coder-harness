@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { makeTree } from './helpers.ts'
+import { makeTree, PI_AI_ALLOWED_ROWS } from './helpers.ts'
 
 const cwd = fileURLToPath(new URL('..', import.meta.url))
 const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...args], { encoding: 'utf8', cwd })
@@ -14,6 +14,7 @@ const ALLOWED_TREE = {
   LICENSE: 'Copyright (c) 2026 DeepSeek\n',
   'package.json': '{"dependencies":{"@deepseek-ai/libreoffice-kit":"1.0.0"}}\n',
   'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit@1.0.0': {}\n",
+  ...PI_AI_ALLOWED_ROWS,
 }
 
 describe('cli', () => {
