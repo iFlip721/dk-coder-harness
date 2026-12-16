@@ -1,6 +1,7 @@
 import picomatch from 'picomatch'
 import { SanitizeError } from '../src/context.ts'
 import { renameCommands, replaceText } from '../src/rename.ts'
+import { editCounted } from '../src/helpers/text.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 import type { RuleResult } from '../src/rule.ts'
 import type { RepoContext } from '../src/context.ts'
@@ -57,6 +58,12 @@ export const renameCommandRule = defineRule({
       manifests,
       replaceText(ctx, ['**/*'], (text, path) => (ignored(path) ? { text, count: 0 } : renameCommands(text))),
       renameBinCallers(ctx, bins),
+      // The SDK client finds the CLI executable by its bin key, which the manifests above rename.
+      editCounted(ctx, 'packages/sdk/client/src/launch.ts', [
+        ['(dshManifest.bin as Record<string, unknown>).dsh\n', '(dshManifest.bin as Record<string, unknown>).cdh\n'],
+        ['declares no dsh executable', 'declares no cdh executable'],
+      ]),
+      editCounted(ctx, 'packages/sdk/client/tests/launch.spec.ts', [['declares no dsh executable', 'declares no cdh executable']]),
     )
   },
 })

@@ -19,6 +19,7 @@ const VENDOR_TREE: TreeSpec = {
   'docs/c.md': 'Get keys at https://platform.deepseek.com/ today.\nkeep\n',
   'apps/cli/reference/README.md': 'dsh plugin remove turtle-ui\nkeep\n',
   'pkg/tests/a.spec.ts': "fetch('https://api.deepseek.com/models')\n",
+  'pkg/src/ua.ts': "const UA = 'x/0.0.1 (+https://github.com/deepseek-ai)'\nconst KIT = 'https://github.com/deepseek-ai/dsh-libreoffice-kit'\n",
   'tools/sanitize/x.md': 'https://api.deepseek.com\n',
 }
 
@@ -35,6 +36,9 @@ describe('vendor-urls', () => {
     expect(read(root, 'docs/c.md')).toBe('keep\n')
     expect(read(root, 'apps/cli/reference/README.md')).toBe('keep\n')
     expect(read(root, 'pkg/tests/a.spec.ts')).toBe("fetch('https://api.example.com/models')\n")
+    expect(read(root, 'pkg/src/ua.ts')).toBe(
+      "const UA = 'x/0.0.1 (+https://github.com/iFlip721/dk-coder-harness)'\nconst KIT = 'https://github.com/deepseek-ai/dsh-libreoffice-kit'\n",
+    )
     expect(read(root, 'tools/sanitize/x.md')).toBe('https://api.deepseek.com\n')
   })
 
@@ -57,6 +61,11 @@ describe('vendor-urls', () => {
   })
 })
 
+const SDK_LAUNCH = {
+  'packages/sdk/client/src/launch.ts': "    ? (dshManifest.bin as Record<string, unknown>).dsh\n  if (bad) throw new Error('@deepseek-ai/dsh declares no dsh executable')\n",
+  'packages/sdk/client/tests/launch.spec.ts': "        .toThrow('declares no dsh executable')\n",
+}
+
 describe('rename/command', () => {
   it('renames bin keys, the root script and command tokens, keeping the manifest field', async () => {
     const root = makeTree({
@@ -64,12 +73,18 @@ describe('rename/command', () => {
       'apps/cli/package.json': '{\n  "bin": {\n    "dsh": "lib/bin.js"\n  },\n  "dsh": {\n    "profile": {}\n  }\n}\n',
       'packages/p/package.json': '{\n  "bin": {\n    "dsh-pack-vfs-image": "./bin.js"\n  }\n}\n',
       'tools/sanitize/README.md': 'pnpm dsh web\n',
+      ...SDK_LAUNCH,
     })
     await renameCommandRule.apply(RepoContext.load(root))
     expect(read(root, 'package.json')).toBe('{\n  "scripts": {\n    "cdh": "node bin.ts",\n    "dev": "pnpm cdh web"\n  }\n}\n')
     expect(read(root, 'apps/cli/package.json')).toBe('{\n  "bin": {\n    "cdh": "lib/bin.js"\n  },\n  "dsh": {\n    "profile": {}\n  }\n}\n')
     expect(read(root, 'packages/p/package.json')).toContain('"cdh-pack-vfs-image": "./bin.js"')
     expect(read(root, 'tools/sanitize/README.md')).toBe('pnpm dsh web\n')
+    // The SDK reads the renamed bin key of the CLI manifest.
+    expect(read(root, 'packages/sdk/client/src/launch.ts')).toBe(
+      "    ? (dshManifest.bin as Record<string, unknown>).cdh\n  if (bad) throw new Error('@deepseek-ai/dsh declares no cdh executable')\n",
+    )
+    expect(read(root, 'packages/sdk/client/tests/launch.spec.ts')).toBe("        .toThrow('declares no cdh executable')\n")
   })
 
   it('renames every caller of a renamed dsh-<name> bin, leaving package names alone', async () => {
@@ -79,6 +94,7 @@ describe('rename/command', () => {
       'apps/web/package.json': '{\n  "scripts": {\n    "build:preview": "vite build && dsh-pack-vfs-image --out x"\n  }\n}\n',
       'packages/p/src/bin.ts': "const BIN_NAME = 'dsh-pack-vfs-image'\n// Usage: dsh-pack-vfs-image --out <file>\n",
       'scripts/verify.ts': "['packages/p/package.json', { 'dsh-pack-vfs-image': './bin.js' }],\n",
+      ...SDK_LAUNCH,
     })
     await renameCommandRule.apply(RepoContext.load(root))
     expect(read(root, 'apps/web/package.json')).toContain('vite build && cdh-pack-vfs-image --out x')

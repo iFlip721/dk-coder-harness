@@ -1,6 +1,6 @@
 import type { Rule } from '../src/rule.ts'
 import { deleteWorkflows } from './00-workflows.ts'
-import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryRows } from './10-remove-telemetry.ts'
+import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryOptOut, removeTelemetryRows } from './10-remove-telemetry.ts'
 import { deleteDesktopApps, removeDesktopRows } from './20-remove-desktop.ts'
 import { defaultModel, deleteProviderPackages, removeProviderRows } from './30-remove-deepseek-provider.ts'
 import {
@@ -48,7 +48,7 @@ import {
   removeWorkflowTestCase,
 } from './60-remove-dead-tests-docs.ts'
 import { scopeWebOnly } from './70-scope-web-only.ts'
-import { dockerOverlay } from './75-docker-overlay.ts'
+import { dockerOverlay, dockerRunDocs } from './75-docker-overlay.ts'
 import {
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
@@ -66,6 +66,7 @@ import {
   removeRouteDocs,
   removeWebSearchRoutes,
 } from './77-deepseek-routes.ts'
+import { removeObsoleteRouteTests, removeWebSearchAccountSettings, rewordAccountFeatureCopy } from './77-feature-copy.ts'
 import { vendorUrlRule } from './78-vendor-urls.ts'
 import { renamePathsRule } from './80-rename-paths.ts'
 import { renameCommandRule } from './82-rename-command.ts'
@@ -125,6 +126,7 @@ export const rules: Rule[] = [
   removeDeletedPackageDocRows,
   scopeWebOnly,
   dockerOverlay,
+  dockerRunDocs,
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
   pruneStaleBaselines,
@@ -134,6 +136,10 @@ export const rules: Rule[] = [
   removeUpstreamCitation,
   removeAccountRoute,
   removeWebSearchRoutes,
+  removeWebSearchAccountSettings,
+  rewordAccountFeatureCopy,
+  removeObsoleteRouteTests,
+  removeTelemetryOptOut,
   removeCotTranslationCopy,
   removeRouteDocs,
   deleteAccountE2e,
