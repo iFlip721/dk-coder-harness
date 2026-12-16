@@ -466,7 +466,7 @@ export const removeDeletedRowAssertions = defineRule({
       // Every case reads the Browser row that was enabled only for the Desktop profile.
       removeCountedTestCases(ctx, 'packages/bundle/web-app/tests/browser-defaults.spec.ts', [/'ui-sidebar-browser'/], 1),
       // These turns reach the model through the deleted DeepSeek adapter at DEEPSEEK_BASE_URL.
-      removeCountedTestCases(ctx, SDK_SERVER_APPLY_SPEC, [/DEEPSEEK_BASE_URL/], 2),
+      removeCountedTestCases(ctx, SDK_SERVER_APPLY_SPEC, [/DEEPSEEK_BASE_URL/], 2, { pruneOrphanedHelpers: true }),
     ),
 })
 

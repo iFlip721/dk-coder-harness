@@ -170,6 +170,12 @@ describe('suite pruning', () => {
 })
 
 describe('removeTestCases helper pruning', () => {
+  it('keeps helpers by default', () => {
+    const ctx = RepoContext.load(makeTree({ 'a.spec.ts': "function server() { return 1 }\nit('drops', () => { server() /* DEEPSEEK */ })\nit('keeps', () => {})\n" }))
+    removeTestCases(ctx, ['a.spec.ts'], [/DEEPSEEK/])
+    expect(read(ctx, 'a.spec.ts')).toBe("function server() { return 1 }\n\nit('keeps', () => {})\n")
+  })
+
   it('removes top-level helpers only the removed cases used, transitively, and keeps never-used ones', () => {
     const src = [
       "const RESPONSE = 'x'",
@@ -181,7 +187,7 @@ describe('removeTestCases helper pruning', () => {
       '',
     ].join('\n')
     const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src }))
-    removeTestCases(ctx, ['a.spec.ts'], [/DEEPSEEK/])
+    removeTestCases(ctx, ['a.spec.ts'], [/DEEPSEEK/], { pruneOrphanedHelpers: true })
     expect(read(ctx, 'a.spec.ts')).toBe("const unused = 1\n\nfunction kept() { return 2 }\n\nit('keeps', () => { kept() })\n")
   })
 })

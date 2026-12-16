@@ -331,6 +331,15 @@ function removeEmptySuites(sf: SourceFile): void {
   for (const stmt of suites.reverse()) if (!stmt.wasForgotten() && !hasCase(stmt)) stmt.remove()
 }
 
+/** Options for {@link removeTestCases}. */
+export interface RemoveTestCasesOptions {
+  /**
+   * Also remove top-level, non-exported helpers that only the removed cases referenced, so `noUnusedLocals` passes.
+   * Off by default: a later rule may delete such a helper by an exact pattern that must still match.
+   */
+  pruneOrphanedHelpers?: boolean
+}
+
 /** Identifier occurrence counts across the file. */
 function identifierCounts(sf: SourceFile): Map<string, number> {
   const counts = new Map<string, number>()
@@ -397,7 +406,7 @@ function pruneUnusedImports(sf: SourceFile): void {
  * of `patterns`, across files matching `globs`, then removes `describe` blocks left without a test case and imports the
  * file no longer references. A file left with no test case is deleted. `matched` is the number of removed test cases.
  */
-export function removeTestCases(ctx: RepoContext, globs: string[], patterns: RegExp[]): RuleResult {
+export function removeTestCases(ctx: RepoContext, globs: string[], patterns: RegExp[], options: RemoveTestCasesOptions = {}): RuleResult {
   const files = ctx.glob(globs).filter((f) => /\.(?:ts|tsx|mts|cts)$/.test(f) && !ctx.isSymlink(f))
   const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true })
   const changed: string[] = []
@@ -425,7 +434,7 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
       }
       if (count > 0) {
         removeEmptySuites(sf)
-        pruneOrphanedDeclarations(sf, usedBefore)
+        if (options.pruneOrphanedHelpers === true) pruneOrphanedDeclarations(sf, usedBefore)
         pruneUnusedImports(sf)
       }
       empty = count > 0 && !sf.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
@@ -578,8 +587,14 @@ export function appendCallArgument(ctx: RepoContext, files: string[], entries: A
  * {@link removeTestCases} on one file that must lose exactly `count` cases, so a case upstream added, renamed or
  * removed fails the run instead of being kept or deleted unseen.
  */
-export function removeCountedTestCases(ctx: RepoContext, file: string, patterns: RegExp[], count: number): RuleResult {
-  const result = removeTestCases(ctx, [file], patterns)
+export function removeCountedTestCases(
+  ctx: RepoContext,
+  file: string,
+  patterns: RegExp[],
+  count: number,
+  options: RemoveTestCasesOptions = {},
+): RuleResult {
+  const result = removeTestCases(ctx, [file], patterns, options)
   if (result.matched !== count) {
     throw new SanitizeError('no-match', `${file}: expected ${count} test case(s) matching ${patterns.map(String).join(', ')}, found ${result.matched}`)
   }
