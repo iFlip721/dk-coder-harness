@@ -4,9 +4,9 @@ import { Node, Project, ScriptKind, SyntaxKind } from 'ts-morph'
 import { SanitizeError } from '../src/context.ts'
 import type { RepoContext } from '../src/context.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
-import { editExact } from '../src/helpers/text.ts'
+import { editCounted, editExact } from '../src/helpers/text.ts'
 import type { ExactEdit } from '../src/helpers/text.ts'
-import { removeTestCases } from '../src/helpers/ts.ts'
+import { appendCallArgument, removeCountedTestCases, removeTestCases } from '../src/helpers/ts.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 import type { RuleResult } from '../src/rule.ts'
 
@@ -306,6 +306,59 @@ export const removeDeepSeekRuntimeDefaults = defineRule({
         { file: 'packages/api/settings-controller/tests/models.host.spec.ts', from: "import { configurationFixture } from '../../../settings/settings/tests/configuration-fixture.ts'\n", to: '' },
       ]),
     ),
+})
+
+/** The provider route SDK tests pass now that the SDK has no default route (C4); the fake runtimes ignore it. */
+const FIXTURE_ROUTE = "{ provider: 'fixture-provider', model: 'fixture-model' }"
+const SDK_TESTS = 'packages/sdk/client/tests'
+
+/**
+ * Gives the SDK unit tests that relied on the deleted default route an explicit fixture route, because the SDK client
+ * now throws without one: every `createProcessDeepSeekHarness(launch)` and `new DeepSeekHarness()`, and the subagent
+ * SDK provider's construction of the production harness.
+ */
+export const routeSdkTests = defineRule({
+  id: 'leftovers/sdk-test-route',
+  phase: 'detach',
+  description: 'Pass an explicit provider and model to the SDK tests that relied on the deleted default route',
+  apply: (ctx) =>
+    mergeResults(
+      appendCallArgument(ctx, [`${SDK_TESTS}/sdk-client.spec.ts`, `${SDK_TESTS}/run.spec.ts`, `${SDK_TESTS}/cot-translation-projection.spec.ts`], [
+        { callee: 'createProcessDeepSeekHarness', arity: 1, argument: FIXTURE_ROUTE },
+        { callee: 'DeepSeekHarness', arity: 0, argument: FIXTURE_ROUTE },
+      ]),
+      editExact(ctx, [
+        { file: 'packages/subagent/subagent-dsh-sdk/tests/subagent-dsh-sdk.spec.ts', from: 'defaultCreateHarness({})', to: `defaultCreateHarness(${FIXTURE_ROUTE})` },
+      ]),
+    ),
+})
+
+/** Test cases whose only subject is behavior `leftovers/runtime-defaults` removed, with the number each file holds. */
+const REMOVED_BEHAVIOR_CASES: Array<[file: string, pattern: RegExp, count: number]> = [
+  // The account sign-out stop reason.
+  ['packages/client/ui-chat/tests/conversation-node-definitions.client.spec.ts', /'deepseek-account\/signed-out'/, 1],
+  // Search provider selection by the model request's DeepSeek route.
+  ['packages/web/tool-web/tests/tool-web.spec.ts', /'deepseek-search-api'/, 1],
+]
+
+export const removeRemovedBehaviorCases = defineRule({
+  id: 'leftovers/removed-behavior-cases',
+  phase: 'detach',
+  description: 'Remove test cases of the account sign-out stop reason and the route-based web search selection',
+  apply: (ctx) => mergeResults(...REMOVED_BEHAVIOR_CASES.map(([file, pattern, count]) => removeCountedTestCases(ctx, file, [pattern], count))),
+})
+
+/**
+ * Test fixtures whose meaning the rename would change: the workspace picker's fuzzy hit for the query `DSH` is the
+ * name `deepseek-harness` (D…S…H), and its renamed form `coder-harness` holds no such subsequence. The fixture becomes a
+ * name that keeps a fuzzy, non-prefix, non-substring match.
+ */
+export const keepRenameSensitiveFixtures = defineRule({
+  id: 'leftovers/rename-sensitive-fixtures',
+  phase: 'detach',
+  description: 'Replace test fixture names whose renamed form would no longer exercise the behavior under test',
+  apply: (ctx) =>
+    editCounted(ctx, 'packages/client/ui-workspace/tests/workspace-picker.client.spec.tsx', [["'deepseek-harness'", "'design-shell'", 2]]),
 })
 
 export const removeUpstreamCitation = defineRule({
