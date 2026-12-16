@@ -1,3 +1,4 @@
+import { SanitizeError } from '../context.ts'
 import type { RepoContext } from '../context.ts'
 import type { RuleResult } from '../rule.ts'
 
@@ -64,4 +65,42 @@ export function replaceText(ctx: RepoContext, globs: string[], fn: TextTransform
     }
   }
   return { changed, matched, notes }
+}
+
+/** One exact replacement: every occurrence of `from` (a string, or a regex applied globally) becomes `to`. */
+export interface ExactEdit {
+  file: string
+  from: string | RegExp
+  to: string
+}
+
+/**
+ * Applies exact replacements, each of which must match at least once; a missing file or an edit with no match throws
+ * `no-match` so upstream drift fails the run instead of silently leaving the code unchanged. `matched` is the number of
+ * replaced occurrences. Line endings and the final newline are preserved as in {@link replaceText}.
+ */
+export function editExact(ctx: RepoContext, edits: ExactEdit[]): RuleResult {
+  const results: RuleResult[] = []
+  for (const edit of edits) {
+    if (!ctx.exists(edit.file)) throw new SanitizeError('no-match', `file not found: ${edit.file}`)
+    const result = replaceText(ctx, [edit.file], (text) => {
+      if (typeof edit.from === 'string') {
+        const parts = text.split(edit.from)
+        return { text: parts.join(edit.to), count: parts.length - 1 }
+      }
+      const re = new RegExp(edit.from.source, edit.from.flags.includes('g') ? edit.from.flags : `${edit.from.flags}g`)
+      let count = 0
+      const next = text.replace(re, () => {
+        count++
+        return edit.to
+      })
+      return { text: next, count }
+    })
+    if (result.matched === 0) throw new SanitizeError('no-match', `${edit.file}: no match for ${String(edit.from)}`)
+    results.push(result)
+  }
+  return {
+    changed: [...new Set(results.flatMap((r) => r.changed))].sort(),
+    matched: results.reduce((n, r) => n + r.matched, 0),
+  }
 }

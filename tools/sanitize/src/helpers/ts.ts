@@ -149,9 +149,13 @@ function targetFor(id: Node): Target | undefined {
 
 /** Removes top-level statements whose text matches one of `patterns`; returns how many were removed. */
 function removeMatchingCalls(sf: SourceFile, patterns: RegExp[]): number {
-  const hits = sf
+  const matching = sf
     .getDescendantsOfKind(SyntaxKind.ExpressionStatement)
     .filter((s) => patterns.some((re) => test(re, s.getText())))
+  // Only the innermost matching statements: an enclosing statement matches through its nested callbacks.
+  const hits = matching.filter(
+    (s) => !matching.some((o) => o !== s && o.getStart() >= s.getStart() && o.getEnd() <= s.getEnd()),
+  )
   let removed = 0
   for (const stmt of hits) {
     const node = stmt.wasForgotten() ? undefined : removableStatement(stmt)
@@ -205,17 +209,27 @@ export function removeImportsOf(
     let removedDecls = 0
     let removedCalls = 0
     try {
-      const sf = project.createSourceFile(`/${file}`, text, {
+      let sf = project.createSourceFile(`/${file}`, text, {
         overwrite: true,
         scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
       })
       const bindings = new Set<string>()
+      // Declarations are cut as text so the comments above them (often the module's JSDoc) stay in place.
+      const cuts: [number, number][] = []
       for (const decl of [...sf.getImportDeclarations(), ...sf.getExportDeclarations()]) {
         const spec = decl.getModuleSpecifierValue()
         if (spec === undefined || !specifierMatches(spec, modules)) continue
         for (const n of importBindings(decl)) bindings.add(n)
-        decl.remove()
+        cuts.push(ownLines(text, decl) ?? [decl.getStart(), decl.getEnd()])
         removedDecls++
+      }
+      if (cuts.length > 0) {
+        let cut = text
+        for (const [start, end] of cuts.sort((a, b) => b[0] - a[0])) cut = cut.slice(0, start) + cut.slice(end)
+        sf = project.createSourceFile(`/${file}`, cut, {
+          overwrite: true,
+          scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
+        })
       }
       removedCalls = calls.length > 0 ? removeMatchingCalls(sf, calls) : 0
       removeReferences(sf, bindings)
@@ -231,4 +245,139 @@ export function removeImportsOf(
     if (removedCalls > 0) notes.push(`${file}: removed ${removedCalls} matching call statement(s)`)
   }
   return { changed, matched, ...(notes.length > 0 ? { notes } : {}) }
+}
+
+/** Line range `[start, end)` covering `node` when it occupies whole lines (an optional trailing comma allowed). */
+function ownLines(text: string, node: Node): [number, number] | undefined {
+  const start = node.getStart()
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1
+  if (text.slice(lineStart, start).trim() !== '') return undefined
+  const nl = text.indexOf('\n', node.getEnd())
+  const lineEnd = nl < 0 ? text.length : nl + 1
+  if (!/^\s*,?\s*$/.test(text.slice(node.getEnd(), lineEnd))) return undefined
+  return [lineStart, lineEnd]
+}
+
+/**
+ * Removes list entries naming one of `values`, across TypeScript files matching `globs`: an object property keyed by the
+ * string literal, an array element that is the literal, or a tuple element of an array whose first item is the literal.
+ * An entry is removed only when it occupies whole lines, so inline argument lists and tuples are left alone. With
+ * `subpaths`, a literal `<value>/<rest>` also matches. `matched` is the number of removed entries.
+ */
+export function removeStringEntries(
+  ctx: RepoContext,
+  globs: string[],
+  values: string[],
+  opts: { subpaths?: boolean } = {},
+): RuleResult {
+  const wanted = new Set(values)
+  const matches = (s: string): boolean => wanted.has(s) || (opts.subpaths === true && values.some((v) => s.startsWith(`${v}/`)))
+  const files = ctx.glob(globs).filter((f) => /\.(?:ts|tsx|mts|cts)$/.test(f) && !ctx.isSymlink(f))
+  const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true })
+  const changed: string[] = []
+  let matched = 0
+  for (const file of files) {
+    const text = ctx.read(file)
+    if (!values.some((v) => text.includes(v))) continue
+    const ranges: [number, number][] = []
+    try {
+      const sf = project.createSourceFile(`/${file}`, text, {
+        overwrite: true,
+        scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
+      })
+      for (const lit of sf.getDescendantsOfKind(SyntaxKind.StringLiteral)) {
+        if (!matches(lit.getLiteralValue())) continue
+        const parent = lit.getParent()
+        let entry: Node | undefined
+        if (Node.isPropertyAssignment(parent) && parent.getNameNode() === lit) entry = parent
+        else if (Node.isArrayLiteralExpression(parent)) {
+          const outer = parent.getParent()
+          entry = Node.isArrayLiteralExpression(outer) && parent.getElements()[0] === lit ? parent : lit
+        }
+        const range = entry && ownLines(text, entry)
+        if (range) ranges.push(range)
+      }
+      project.removeSourceFile(sf)
+    } catch (error) {
+      throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    const outer = ranges
+      .sort((a, b) => a[0] - b[0] || b[1] - a[1])
+      .filter((r, i, all) => !all.slice(0, i).some((o) => o[0] <= r[0] && r[1] <= o[1]))
+    if (outer.length === 0) continue
+    let next = text
+    for (const [start, end] of [...outer].reverse()) next = next.slice(0, start) + next.slice(end)
+    ctx.write(file, next)
+    changed.push(file)
+    matched += outer.length
+  }
+  return { changed, matched }
+}
+
+const TEST_CALL = /^(?:it|test)(?:\.\w+)*(?:\(|$)/
+
+/** Removes import specifiers (and then empty declarations) whose binding is not referenced elsewhere in the file. */
+function pruneUnusedImports(sf: SourceFile): void {
+  const counts = new Map<string, number>()
+  for (const id of sf.getDescendantsOfKind(SyntaxKind.Identifier)) counts.set(id.getText(), (counts.get(id.getText()) ?? 0) + 1)
+  const unused = (name: string): boolean => (counts.get(name) ?? 0) <= 1
+  for (const decl of sf.getImportDeclarations()) {
+    const clause = decl.getImportClause()
+    if (!clause) continue
+    const named = decl.getNamedImports()
+    const def = decl.getDefaultImport()
+    const ns = decl.getNamespaceImport()
+    const bindings = [...named.map((n) => (n.getAliasNode() ?? n.getNameNode()).getText()), ...(def ? [def.getText()] : []), ...(ns ? [ns.getText()] : [])]
+    // `import type {} from` augmentation imports and side-effect imports bind nothing and are kept.
+    if (bindings.length === 0) continue
+    if (bindings.every(unused)) {
+      decl.remove()
+      continue
+    }
+    for (const n of named) if (unused((n.getAliasNode() ?? n.getNameNode()).getText())) n.remove()
+    if (def && unused(def.getText())) decl.removeDefaultImport()
+  }
+}
+
+/**
+ * Removes test cases (`it(...)`/`test(...)` statements, including `.each`/`.skip` forms) whose source text matches any
+ * of `patterns`, across files matching `globs`, then removes imports the file no longer references. `matched` is the
+ * number of removed test cases.
+ */
+export function removeTestCases(ctx: RepoContext, globs: string[], patterns: RegExp[]): RuleResult {
+  const files = ctx.glob(globs).filter((f) => /\.(?:ts|tsx|mts|cts)$/.test(f) && !ctx.isSymlink(f))
+  const project = new Project({ useInMemoryFileSystem: true, skipAddingFilesFromTsConfig: true })
+  const changed: string[] = []
+  let matched = 0
+  for (const file of files) {
+    const text = ctx.read(file)
+    if (!patterns.some((re) => test(re, text))) continue
+    let next: string
+    let count = 0
+    try {
+      const sf = project.createSourceFile(`/${file}`, text, {
+        overwrite: true,
+        scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
+      })
+      const cases = sf.getDescendantsOfKind(SyntaxKind.ExpressionStatement).filter((s) => {
+        const expr = s.getExpression()
+        return Node.isCallExpression(expr) && TEST_CALL.test(expr.getExpression().getText()) && patterns.some((re) => test(re, s.getText()))
+      })
+      for (const stmt of cases.reverse()) {
+        if (stmt.wasForgotten()) continue
+        stmt.remove()
+        count++
+      }
+      if (count > 0) pruneUnusedImports(sf)
+      next = sf.getFullText()
+      project.removeSourceFile(sf)
+    } catch (error) {
+      throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (count === 0) continue
+    ctx.write(file, next)
+    changed.push(file)
+    matched += count
+  }
+  return { changed, matched }
 }
