@@ -81,6 +81,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           tools/sanitize/scripts/stage.sh "$OUT" --upstream-sha "$UPSTREAM_SHA" 2>&1 | tee "$RUNNER_TEMP/logs/stage.log"
 
+      - name: Prepare bubblewrap for the unit tests
+        # The sandbox, PTC runtime and exec-host unit tests confine commands with bubblewrap. Upstream's script installs a
+        # pinned, digest-checked build onto PATH and allows unprivileged user namespaces; it runs from the master checkout.
+        run: bash scripts/prepare-ci-bubblewrap.sh
+
       - name: Gate (install, typecheck, build, unit tests)
         run: tools/sanitize/scripts/gate.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/gate.log"
 
