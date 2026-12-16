@@ -1,10 +1,19 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { makeTree } from './helpers.ts'
 
-const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...args], { encoding: 'utf8' })
+const cwd = fileURLToPath(new URL('..', import.meta.url))
+const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...args], { encoding: 'utf8', cwd })
+
+const ALLOWED_TREE = {
+  LICENSE: 'Copyright (c) 2026 DeepSeek\n',
+  'THIRD_PARTY_NOTICES.md': 'Derived from DeepSeek Harness\n',
+  'package.json': '{"dependencies":{"@deepseek-ai/libreoffice-kit":"1.0.0"}}\n',
+  'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit@1.0.0': {}\n",
+}
 
 describe('cli', () => {
   it('exits 2 without --root', () => {
@@ -13,13 +22,40 @@ describe('cli', () => {
     expect(r.stderr).toContain('--root')
   })
 
-  it('exits 0 on empty rule set and writes report json+md', () => {
-    const root = makeTree({ 'a.txt': 'a' })
+  it('exits 0 on empty rule set with a clean audit and writes report json+md', () => {
+    const root = makeTree({ ...ALLOWED_TREE, 'a.txt': 'a' })
     const out = makeTree({})
     const json = join(out, 'r', 'report.json')
     const r = run('--root', root, '--report', json, '--upstream-sha', 'abc123')
     expect(r.status).toBe(0)
-    expect(JSON.parse(readFileSync(json, 'utf8')).upstreamSha).toBe('abc123')
+    const report = JSON.parse(readFileSync(json, 'utf8'))
+    expect(report.upstreamSha).toBe('abc123')
+    expect(report.audit.ok).toBe(true)
     expect(existsSync(join(out, 'r', 'report.md'))).toBe(true)
+  })
+
+  it('exits 1 with code audit and still writes the report', () => {
+    const root = makeTree({ ...ALLOWED_TREE, 'src/a.ts': 'const x = "DeepSeek"\n' })
+    const out = makeTree({})
+    const json = join(out, 'report.json')
+    const r = run('--root', root, '--report', json)
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('code: audit')
+    expect(JSON.parse(readFileSync(json, 'utf8')).error.code).toBe('audit')
+    expect(readFileSync(join(out, 'report.md'), 'utf8')).toContain('src/a.ts:1')
+  })
+
+  it('skips the audit when --until is set', () => {
+    const root = makeTree({ 'a.txt': 'DeepSeek' })
+    expect(run('--root', root, '--until', 'delete').status).toBe(0)
+  })
+
+  it('exits 2 for an empty or unknown --until and unknown --only ids', () => {
+    const root = makeTree({ 'a.txt': 'a' })
+    expect(run('--root', root, '--until', '').status).toBe(2)
+    expect(run('--root', root, '--until', 'nope').status).toBe(2)
+    const only = run('--root', root, '--only', 'missing-rule')
+    expect(only.status).toBe(2)
+    expect(only.stderr).toContain('missing-rule')
   })
 })

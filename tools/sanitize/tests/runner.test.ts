@@ -44,6 +44,20 @@ describe('runRules', () => {
     expect(report.rules.map((r) => r.id)).toEqual(['f'])
   })
 
+  it('fails with usage on duplicate ids, unknown only ids and invalid until', async () => {
+    await expect(runRules(ctx(), [rule('a', 'delete'), rule('a', 'detach')])).rejects.toMatchObject({ code: 'usage' })
+    await expect(runRules(ctx(), [rule('a', 'delete')], { only: ['zz'] })).rejects.toMatchObject({ code: 'usage' })
+    await expect(runRules(ctx(), [rule('a', 'delete')], { only: [] })).rejects.toMatchObject({ code: 'usage' })
+    await expect(runRules(ctx(), [rule('a', 'delete')], { until: 'bogus' as Phase })).rejects.toMatchObject({
+      code: 'usage',
+    })
+  })
+
+  it('attaches the records gathered so far to a failing run', async () => {
+    const err = await runRules(ctx(), [rule('ok', 'delete'), rule('bad', 'detach', 0)]).catch((e: unknown) => e)
+    expect(err).toMatchObject({ code: 'no-match', partialRecords: [{ id: 'ok' }] })
+  })
+
   it('rethrows non-Sanitize errors unchanged', async () => {
     const boom = new Error('boom')
     const bad = defineRule({ id: 'b', phase: 'delete', description: '', apply: () => { throw boom } })
