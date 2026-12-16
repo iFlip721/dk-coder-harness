@@ -82,13 +82,14 @@ describe('telemetry rules', () => {
     'boot/remote-config',
     'identity/anonymous-user-id',
     'session/session-log-deepseek',
+    'client/ui-settings-session-log',
   ]
   const rows = (...ids: string[]) => `- insert:\n${ids.map((id) => `    - id: ${id}\n      name: n-${id}\n`).join('')}    - id: keep\n      name: k\n`
   const tree = () =>
     makeTree({
       ...Object.fromEntries(dirs.map((d) => [`packages/${d}/package.json`, pkg(`@x/${d.split('/')[1]}`)])),
       'packages/bundle/base/cordis.patch.yml': rows('otel', 'session-telemetry-otel', 'session-log-deepseek', 'plugin-package-inventory-deepseek'),
-      'packages/bundle/web-app/cordis.patch.yml': rows('desktop-product-telemetry', 'product-analytics'),
+      'packages/bundle/web-app/cordis.patch.yml': rows('desktop-product-telemetry', 'product-analytics', 'ui-settings-session-log'),
       'packages/bundle/sdk-minimal/cordis.patch.yml': rows('session-log-deepseek'),
       'apps/cli/tests/fixtures/dsh-badge/cordis.yml': '- id: session-telemetry-otel\n  disabled: true\n\n- id: keep\n',
       'docs/subsystems/session-telemetry.md': 'a',
@@ -96,9 +97,9 @@ describe('telemetry rules', () => {
       'docs/subsystems/other.md': 'c',
     })
 
-  it('deletes the nine packages', async () => {
+  it('deletes the ten packages', async () => {
     const ctx = RepoContext.load(tree())
-    expect((await deleteTelemetryPackages.apply(ctx)).matched).toBe(9)
+    expect((await deleteTelemetryPackages.apply(ctx)).matched).toBe(10)
     for (const d of dirs) expect(ctx.exists(`packages/${d}`)).toBe(false)
   })
 
@@ -106,7 +107,7 @@ describe('telemetry rules', () => {
     const root = tree()
     const ctx = RepoContext.load(root)
     const result = await removeTelemetryRows.apply(ctx)
-    expect(result.matched).toBe(8)
+    expect(result.matched).toBe(9)
     expect(result.changed).toHaveLength(4)
     for (const f of ['packages/bundle/base', 'packages/bundle/web-app', 'packages/bundle/sdk-minimal']) {
       const text = readFileSync(join(root, f, 'cordis.patch.yml'), 'utf8')

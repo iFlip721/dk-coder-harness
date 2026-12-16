@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { RepoContext, SanitizeError } from '../src/context.ts'
+import { vendorUrlRule } from '../rules/78-vendor-urls.ts'
+import { renameCommandRule } from '../rules/82-rename-command.ts'
+import { renameContentsRule } from '../rules/85-rename-contents.ts'
+import { makeTree, type TreeSpec } from './helpers.ts'
+
+/** One file per vendor-URL table entry, so every entry matches. */
+const VENDOR_TREE: TreeSpec = {
+  'README.md':
+    'X is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).\n'
+    + 'Docs: https://deepseek-harness.github.io/deepseek-harness/guide/x\n'
+    + 'Join <a href="https://discord.gg/4MrtZUhpxg">us</a>.\n',
+  'README.zh.md': 'X 是由 [DeepSeek AI](https://deepseek.com) 开发的开源框架\n\n<table>\n<img src="https://cdn.deepseek.com/a.png">\n</table>\n\n## 参与\n',
+  'docs/a.md': 'See https://github.com/deepseek-harness/deepseek-harness/issues/1 now\n',
+  'docs/b.md': 'keep\nhttps://github.com/deepseek-harness/turtle-ui\n',
+  'docs/c.md': 'Get keys at https://platform.deepseek.com/ today.\nkeep\n',
+  'apps/cli/reference/README.md': 'dsh plugin remove turtle-ui\nkeep\n',
+  'pkg/tests/a.spec.ts': "fetch('https://api.deepseek.com/models')\n",
+  'tools/sanitize/x.md': 'https://api.deepseek.com\n',
+}
+
+const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8')
+
+describe('vendor-urls', () => {
+  it('forks upstream links, deletes service links, moves test URLs to example.com', async () => {
+    const root = makeTree(VENDOR_TREE)
+    await vendorUrlRule.apply(RepoContext.load(root))
+    expect(read(root, 'README.md')).toBe('X is an open-source agent harness.\nDocs: https://github.com/iFlip721/dk-coder-harness\n')
+    expect(read(root, 'README.zh.md')).toBe('X 是开源框架\n\n## 参与\n')
+    expect(read(root, 'docs/a.md')).toBe('See https://github.com/iFlip721/dk-coder-harness/issues/1 now\n')
+    expect(read(root, 'docs/b.md')).toBe('keep\n')
+    expect(read(root, 'docs/c.md')).toBe('keep\n')
+    expect(read(root, 'apps/cli/reference/README.md')).toBe('keep\n')
+    expect(read(root, 'pkg/tests/a.spec.ts')).toBe("fetch('https://api.example.com/models')\n")
+    expect(read(root, 'tools/sanitize/x.md')).toBe('https://api.deepseek.com\n')
+  })
+
+  it('fails on a vendor URL no entry handles', async () => {
+    const ctx = RepoContext.load(makeTree({ ...VENDOR_TREE, 'src/a.ts': "const base = 'https://api.deepseek.com'\n" }))
+    let error: unknown
+    try {
+      await vendorUrlRule.apply(ctx)
+    } catch (e) {
+      error = e
+    }
+    expect(error).toBeInstanceOf(SanitizeError)
+    expect(error).toMatchObject({ code: 'audit' })
+    expect((error as Error).message).toContain('src/a.ts:1')
+  })
+
+  it('fails when an entry matches nothing', async () => {
+    const rest = Object.fromEntries(Object.entries(VENDOR_TREE).filter(([path]) => path !== 'docs/b.md'))
+    expect(() => vendorUrlRule.apply(RepoContext.load(makeTree(rest)))).toThrow(/entry matched nothing/)
+  })
+})
+
+describe('rename/command', () => {
+  it('renames bin keys, the root script and command tokens, keeping the manifest field', async () => {
+    const root = makeTree({
+      'package.json': '{\n  "scripts": {\n    "dsh": "node bin.ts",\n    "dev": "pnpm dsh web"\n  }\n}\n',
+      'apps/cli/package.json': '{\n  "bin": {\n    "dsh": "lib/bin.js"\n  },\n  "dsh": {\n    "profile": {}\n  }\n}\n',
+      'packages/p/package.json': '{\n  "bin": {\n    "dsh-pack-vfs-image": "./bin.js"\n  }\n}\n',
+      'tools/sanitize/README.md': 'pnpm dsh web\n',
+    })
+    await renameCommandRule.apply(RepoContext.load(root))
+    expect(read(root, 'package.json')).toBe('{\n  "scripts": {\n    "cdh": "node bin.ts",\n    "dev": "pnpm cdh web"\n  }\n}\n')
+    expect(read(root, 'apps/cli/package.json')).toBe('{\n  "bin": {\n    "cdh": "lib/bin.js"\n  },\n  "dsh": {\n    "profile": {}\n  }\n}\n')
+    expect(read(root, 'packages/p/package.json')).toContain('"cdh-pack-vfs-image": "./bin.js"')
+    expect(read(root, 'tools/sanitize/README.md')).toBe('pnpm dsh web\n')
+  })
+})
+
+describe('rename/contents', () => {
+  it('protects pi-ai protocol literals only in their files', async () => {
+    const root = makeTree({
+      'packages/llm/llm-pi-ai/src/catalog.ts': "  'deepseek': true,\nconst deepseekX = 1\n",
+      'packages/other/src/a.ts': "  'deepseek': true,\n",
+      LICENSE: 'Copyright (c) 2026 DeepSeek\n',
+    })
+    const result = await renameContentsRule.apply(RepoContext.load(root))
+    expect(read(root, 'packages/llm/llm-pi-ai/src/catalog.ts')).toBe("  'deepseek': true,\nconst coderHarnessX = 1\n")
+    expect(read(root, 'packages/other/src/a.ts')).toBe("  'coder-harness': true,\n")
+    expect(read(root, 'LICENSE')).toBe('Copyright (c) 2026 DeepSeek\n')
+    expect(result.notes?.[0]).toBe('per pattern: deepseek: 2')
+  })
+
+  it('keeps the libreoffice-kit scope as an import, a path segment and a Python path', async () => {
+    const kit = [
+      "import '@deepseek-ai/libreoffice-kit-wasm'",
+      "join(root, 'node_modules', '@deepseek-ai', 'libreoffice-kit')",
+      "join(out, '@deepseek-ai', `libreoffice-kit-${engine}`)",
+      'office / "node_modules" / "@deepseek-ai" / "libreoffice-kit-wasm"',
+      "join(root, 'node_modules', '@deepseek-ai', 'dsh')",
+    ].join('\n')
+    const root = makeTree({ 'a.ts': `${kit}\n` })
+    await renameContentsRule.apply(RepoContext.load(root))
+    expect(read(root, 'a.ts')).toBe(`${kit.replace("'@deepseek-ai', 'dsh'", "'@coder-harness', 'dsh'")}\n`)
+  })
+})

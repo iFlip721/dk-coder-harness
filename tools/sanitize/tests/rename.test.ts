@@ -35,6 +35,27 @@ describe('renameText', () => {
     ['new DeepSeek(', 'new CoderHarness('],
     ['import { DeepSeek } from "x"', 'import { CoderHarness } from "x"'],
     ['type DeepSeek = string', 'type CoderHarness = string'],
+    ['const deepseek = new MockAdapter()', 'const coderHarness = new MockAdapter()'],
+    ['expect(deepseek.requests[0])', 'expect(coderHarness.requests[0])'],
+    ["providers: { deepseek: { apiKeyEnv: 'K' } }", "providers: { coderHarness: { apiKeyEnv: 'K' } }"],
+    ['      deepseek: {', '      coderHarness: {'],
+    ['a?.deepseek?.b', 'a?.coderHarness?.b'],
+    ["      ['deepseek', deepseek],", "      ['coder-harness', coderHarness],"],
+    ['f(a, deepseek)', 'f(a, coderHarness)'],
+    ['const RE = /^@deepseek-ai\\/dsh-x$/', 'const RE = /^@coder-harness\\/dsh-x$/'],
+    ["join('node_modules', '@deepseek-ai', 'dsh')", "join('node_modules', '@coder-harness', 'dsh')"],
+    ['the `@deepseek-ai` scope', 'the `@coder-harness` scope'],
+    ['[x](#deepseek-aidsh-tool-fs)', '[x](#coder-harnessdsh-tool-fs)'],
+    ['schema-catalog/deepseek-ai-dsh-tool-fs.json', 'schema-catalog/coder-harness-dsh-tool-fs.json'],
+    ['/deepseek-ai-node-addon-system:', '/coder-harness-node-addon-system:'],
+    ['#source-readers-deepseek-ai-dsh-typert', '#source-readers-coder-harness-dsh-typert'],
+    ['%APPDATA%\\@deepseek-ai\\dsh-desktop', '%APPDATA%\\@coder-harness\\dsh-desktop'],
+    ['Caches/@deepseek-aidsh-desktop', 'Caches/@coder-harnessdsh-desktop'],
+    ['Cordis into @deepseek-ai scope.', 'Cordis into @coder-harness scope.'],
+    ['the deepseek-ai organization', 'the coder-harness organization'],
+    ['Use deepseek. Then', 'Use coder-harness. Then'],
+    ["const id = 'deepseek'", "const id = 'coder-harness'"],
+    ['see deepseek.md and deepseek.ts', 'see coder-harness.md and coder-harness.ts'],
     ['deepseek-ai/DeepSeek-R1-0528', 'deepseek-ai/DeepSeek-R1-0528'],
     ['https://huggingface.co/deepseek-ai/DeepSeek-R1 and DeepSeek', 'https://huggingface.co/deepseek-ai/DeepSeek-R1 and Coder-Harness'],
     ['深度求索', 'Coder-Harness'],
@@ -75,10 +96,33 @@ describe('renameCommands', () => {
     ['`dsh web`', '`cdh web`'],
     ['pnpm dsh --profile headless', 'pnpm cdh --profile headless'],
     ['$ dsh', '$ cdh'],
-    ['"dsh"', '"cdh"'],
+    ['`dsh`', '`cdh`'],
+    ['"dsh web --port 1"', '"cdh web --port 1"'],
+    ["'dsh --profile tui'", "'cdh --profile tui'"],
+    ["'dsh: warning: x'", "'cdh: warning: x'"],
+    ['`dsh: ${message}`', '`cdh: ${message}`'],
+    ['  dsh --profile web', '  cdh --profile web'],
+    ['dsh', 'cdh'],
+    ['boot the web profile (same as: dsh --profile web)', 'boot the web profile (same as: cdh --profile web)'],
+    ['Usage: dsh plugin [options]', 'Usage: cdh plugin [options]'],
+    ['DSH_HOME=x dsh web', 'DSH_HOME=x cdh web'],
+    ['pnpm build && dsh --profile web', 'pnpm build && cdh --profile web'],
   ]
   for (const [i, o] of changes) it(`${i} -> ${o}`, () => expect(renameCommands(i).text).toBe(o))
-  for (const same of ['dsh-agent-loop', 'DSH_HOME', '.dsh/', 'dsh.client', '@coder-harness/dsh-x', 'pnpm dsh-foo'])
+  // A quoted bare `dsh` or a line-initial object key or operand is an identifier (the package-manifest field), not a command.
+  const identifiers = [
+    '"dsh"',
+    '"dsh": {',
+    "readProfileManifest('dsh', dir)",
+    "['name', 'dsh'] as const",
+    '      dsh: { profile: {} },',
+    '      dsh !== null && x',
+    '  dsh,',
+    'npx @coder-harness/dsh web',
+    'the dsh family',
+    "typeof dsh === 'object' && dsh !== null",
+  ]
+  for (const same of ['dsh-agent-loop', 'DSH_HOME', '.dsh/', 'dsh.client', '@coder-harness/dsh-x', 'pnpm dsh-foo', ...identifiers])
     it(`unchanged: ${same}`, () => expect(renameCommands(same)).toEqual({ text: same, count: 0 }))
 })
 

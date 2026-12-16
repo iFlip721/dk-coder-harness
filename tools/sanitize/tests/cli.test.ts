@@ -14,6 +14,7 @@ const ALLOWED_TREE = {
   LICENSE: 'Copyright (c) 2026 DeepSeek\n',
   'package.json': '{"dependencies":{"@deepseek-ai/libreoffice-kit":"1.0.0"}}\n',
   'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit@1.0.0': {}\n",
+  'THIRD_PARTY_NOTICES.md': '[kit](https://github.com/deepseek-ai/dsh-libreoffice-kit)\n',
   ...PI_AI_ALLOWED_ROWS,
 }
 
