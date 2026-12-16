@@ -37,7 +37,9 @@ import {
   detachUnusedPatches,
 } from './50-detach-consumers.ts'
 import {
+  removeAnalyticsAssertions,
   removeAnalyticsTestCases,
+  removeDeletedPathTestReferences,
   removeAppOnlyScripts,
   removeDeadSnapshots,
   removeDeadTests,
@@ -52,11 +54,14 @@ import { dockerOverlay, dockerRunDocs } from './75-docker-overlay.ts'
 import {
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
+  keepRenameSensitiveFixtures,
   pruneStaleBaselines,
   removeDeepSeekCatalogEntries,
   removeDeepSeekRuntimeDefaults,
   removeExternalModelIds,
+  removeRemovedBehaviorCases,
   removeUpstreamCitation,
+  routeSdkTests,
 } from './76-deepseek-leftovers.ts'
 import {
   deleteAccountE2e,
@@ -118,6 +123,8 @@ export const rules: Rule[] = [
   removeAppOnlyScripts,
   removeWorkflowTestCase,
   removeAnalyticsTestCases,
+  removeAnalyticsAssertions,
+  removeDeletedPathTestReferences,
   removePaidTranslationTestCases,
   removeDeletedPackageMentions,
   removeDeadTests,
@@ -132,6 +139,9 @@ export const rules: Rule[] = [
   pruneStaleBaselines,
   removeDeepSeekCatalogEntries,
   removeDeepSeekRuntimeDefaults,
+  routeSdkTests,
+  removeRemovedBehaviorCases,
+  keepRenameSensitiveFixtures,
   removeExternalModelIds,
   removeUpstreamCitation,
   removeAccountRoute,
