@@ -394,10 +394,14 @@ export const removeAnalyticsAssertions = defineRule({
 
 /**
  * Unit-test references to paths that the delete phase removed: telemetry packages (rule 10), the Desktop apps (rule 20),
- * `apps/plugin-market-generator`, `website/` and `python/` (rule 70), and `ui-settings-account` (rule 40). Each list entry
+ * `apps/plugin-market-generator`, `website/` and `python/` (rule 70), and `ui-settings-account` and
+ * `ui-account-notifications` (rule 40). Each list entry
  * or probe naming a deleted path is dropped; a case that reads only deleted files is removed; the plugin-manager tests
  * that borrowed the Desktop app's pnpm use the root workspace's pnpm devDependency instead.
  */
+const THEME_TESTS = 'packages/client/ui-theme/tests'
+const SETTINGS_GENERAL_TESTS = 'packages/client/ui-settings-general/tests'
+
 export const removeDeletedPathTestReferences = defineRule({
   id: 'dead/deleted-path-test-references',
   phase: 'detach',
@@ -415,11 +419,54 @@ export const removeDeletedPathTestReferences = defineRule({
       editCounted(ctx, 'packages/boot/plugin-manager/tests/manager.spec.ts', [
         ['../../../../apps/desktop/node_modules/pnpm/bin/pnpm.mjs', '../../../../node_modules/pnpm/bin/pnpm.mjs', 3],
       ]),
+      // The account package owned the chrome rows and radius exceptions that ui-theme's manifests list.
+      editExact(ctx, [
+        { file: `${THEME_TESTS}/app-region-styles.client.spec.ts`, from: "const PLATFORM_OVERLAY = 'client/ui-settings-account/src/client/PlatformOverlay.module.css'\n", to: '' },
+        { file: `${THEME_TESTS}/app-region-styles.client.spec.ts`, from: /^ {2}\{\n {4}file: 'client\/ui-settings-account\/src\/client\/OnboardingSurface\.module\.css',\n[\s\S]*?\n {2}\},\n/m, to: '' },
+        { file: `${THEME_TESTS}/app-region-styles.client.spec.ts`, from: /^ {2}\{\n {4}file: PLATFORM_OVERLAY,\n[\s\S]*?\n {2}\},\n/m, to: '' },
+        { file: `${THEME_TESTS}/expected/radius-exceptions.expected.json`, from: /^ {2}"ui-account-notifications\/[^"]*": \[\n(?: {4}[^\n]*\n)*? {2}\],\n/m, to: '' },
+        { file: `${THEME_TESTS}/expected/radius-exceptions.expected.json`, from: /^ {2}"ui-settings-account\/[^"]*": \[\n(?: {4}[^\n]*\n)*? {2}\],\n/m, to: '' },
+      ]),
+      // The account menu was the only `settings.launcher` occupant; these cases open Settings through it.
+      removeCountedTestCases(ctx, `${SETTINGS_GENERAL_TESTS}/section-icon.client.spec.tsx`, [/name: 'Account menu'/], 1),
+      removeCountedTestCases(ctx, `${SETTINGS_GENERAL_TESTS}/groups.client.spec.tsx`, [/name: '账号菜单'/], 1),
+      removeCountedTestCases(ctx, `${SETTINGS_GENERAL_TESTS}/shell.client.spec.ts`, [/'account\/watch'/], 1),
       // Both private tools whose exemption the case reads are deleted.
       removeCountedTestCases(ctx, 'scripts/check-workspace-constraints.spec.ts', [/exempts private tool %s from release rules/], 1),
       // The Python manifests are deleted, and THIRD_PARTY_NOTICES.md is not regenerated for the sanitized manifests.
       removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/python\/sdk\/pyproject\.toml/], 1),
       removeCountedTestCases(ctx, 'scripts/gen-third-party-notices.spec.ts', [/stale notices/], 1),
+    ),
+})
+
+const SDK_SERVER_APPLY_SPEC = 'packages/sdk/server/tests/plugin-apply.spec.ts'
+
+/**
+ * Bundle and SDK-server assertions on cordis rows and fallbacks that the delete and detach phases removed: the
+ * `session-telemetry-otel` row (rule 10), the Desktop-gated Browser row (rule 20), the `llm-deepseek` row and the ACP
+ * default model (rules 30 and 50), and the SDK server's DeepSeek adapter fallback (rule 50).
+ */
+export const removeDeletedRowAssertions = defineRule({
+  id: 'dead/deleted-row-assertions',
+  phase: 'detach',
+  description: 'Remove bundle and SDK-server test assertions on deleted cordis rows, the ACP default model and the DeepSeek adapter fallback',
+  apply: (ctx) =>
+    mergeResults(
+      editExact(ctx, [
+        { file: 'packages/bundle/base/tests/base.spec.ts', from: /^ {4}expect\(rows\.find\(row => row\.id === 'session-telemetry-otel'\)\?\.disabled\)[^\n]*\n {4}expect\(rows\.find\(row => row\.id === 'session-telemetry-otel'\)[\s\S]*?\n {4}\}\)\n/m, to: '' },
+        { file: 'packages/bundle/sdk-minimal/tests/sdk-minimal.spec.ts', from: /^ {4}expect\(rows\.find\(row => row\.id === 'llm-deepseek'\)\?\.config\)\.toEqual\(\{\n[\s\S]*?\n {4}\}\)\n/m, to: '' },
+        { file: 'packages/bundle/acp-app/tests/acp-app.spec.ts', from: "      config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' },\n", to: '' },
+        // Initialize names this route; the SDK server no longer mounts the deleted DeepSeek adapter for it.
+        {
+          file: SDK_SERVER_APPLY_SPEC,
+          from: '  await ctx.plugin(JsonlSessionPersistence, { root: storageDir })\n',
+          to: "  await ctx.plugin(JsonlSessionPersistence, { root: storageDir })\n  ctx.llm.registerAdapter(['deepseek-official'], new DelayedAdapter())\n",
+        },
+      ]),
+      // Every case reads the Browser row that was enabled only for the Desktop profile.
+      removeCountedTestCases(ctx, 'packages/bundle/web-app/tests/browser-defaults.spec.ts', [/'ui-sidebar-browser'/], 1),
+      // These turns reach the model through the deleted DeepSeek adapter at DEEPSEEK_BASE_URL.
+      removeCountedTestCases(ctx, SDK_SERVER_APPLY_SPEC, [/DEEPSEEK_BASE_URL/], 2),
     ),
 })
 
