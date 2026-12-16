@@ -7,6 +7,8 @@ import { makeTree } from './helpers.ts'
 
 const cwd = fileURLToPath(new URL('..', import.meta.url))
 const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...args], { encoding: 'utf8', cwd })
+const EMPTY_RULES = fileURLToPath(new URL('empty-rules.ts', import.meta.url))
+const runEmpty = (...args: string[]) => run('--rules', EMPTY_RULES, ...args)
 
 const ALLOWED_TREE = {
   LICENSE: 'Copyright (c) 2026 DeepSeek\n',
@@ -25,7 +27,7 @@ describe('cli', () => {
     const root = makeTree({ ...ALLOWED_TREE, 'a.txt': 'a' })
     const out = makeTree({})
     const json = join(out, 'r', 'report.json')
-    const r = run('--root', root, '--report', json, '--upstream-sha', 'abc123')
+    const r = runEmpty('--root', root, '--report', json, '--upstream-sha', 'abc123')
     expect(r.status).toBe(0)
     const report = JSON.parse(readFileSync(json, 'utf8'))
     expect(report.upstreamSha).toBe('abc123')
@@ -37,7 +39,7 @@ describe('cli', () => {
     const root = makeTree({ ...ALLOWED_TREE, 'src/a.ts': 'const x = "DeepSeek"\n' })
     const out = makeTree({})
     const json = join(out, 'report.json')
-    const r = run('--root', root, '--report', json)
+    const r = runEmpty('--root', root, '--report', json)
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('code: audit')
     expect(JSON.parse(readFileSync(json, 'utf8')).error.code).toBe('audit')
@@ -46,13 +48,13 @@ describe('cli', () => {
 
   it('skips the audit when --until is set', () => {
     const root = makeTree({ 'a.txt': 'DeepSeek' })
-    expect(run('--root', root, '--until', 'delete').status).toBe(0)
+    expect(runEmpty('--root', root, '--until', 'delete').status).toBe(0)
   })
 
   it('surfaces the original error when the report cannot be written', () => {
     const root = makeTree({ 'src/a.ts': 'DeepSeek\n' })
     const blocker = makeTree({ file: 'x' })
-    const r = run('--root', root, '--report', join(blocker, 'file', 'report.json'))
+    const r = runEmpty('--root', root, '--report', join(blocker, 'file', 'report.json'))
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('code: audit')
     expect(r.stderr).toContain('could not write report')
@@ -65,5 +67,15 @@ describe('cli', () => {
     const only = run('--root', root, '--only', 'missing-rule')
     expect(only.status).toBe(2)
     expect(only.stderr).toContain('missing-rule')
+  })
+})
+
+describe('cli --only', () => {
+  it('runs one real rule and skips the audit', () => {
+    const root = makeTree({ '.github/workflows/x.yml': 'name: x\n', 'a.txt': 'DeepSeek' })
+    const r = run('--root', root, '--only', 'workflows/delete')
+    expect(r.status).toBe(0)
+    expect(existsSync(join(root, '.github'))).toBe(false)
+    expect(existsSync(join(root, 'a.txt'))).toBe(true)
   })
 })
