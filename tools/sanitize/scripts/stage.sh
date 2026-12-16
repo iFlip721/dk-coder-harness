@@ -10,7 +10,7 @@ if [ "$#" -lt 1 ]; then
 fi
 out="$1"
 shift
-repo="$(git rev-parse --show-toplevel)"
+repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 
 rm -rf "$out"
 mkdir -p "$out"
