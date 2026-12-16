@@ -48,6 +48,7 @@ import {
   removeWorkflowTestCase,
 } from './60-remove-dead-tests-docs.ts'
 import { scopeWebOnly } from './70-scope-web-only.ts'
+import { dockerOverlay } from './75-docker-overlay.ts'
 import {
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
@@ -120,6 +121,7 @@ export const rules: Rule[] = [
   removeDeepSeekDocs,
   removeDeletedPackageDocRows,
   scopeWebOnly,
+  dockerOverlay,
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
   pruneStaleBaselines,
