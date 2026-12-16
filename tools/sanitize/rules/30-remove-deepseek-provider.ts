@@ -1,9 +1,8 @@
-import { isMap, isSeq } from 'yaml'
-import type { Node } from 'yaml'
+import { isMap } from 'yaml'
 import { SanitizeError } from '../src/context.ts'
 import type { RepoContext } from '../src/context.ts'
 import { deleteWorkspacePackages } from '../src/helpers/json.ts'
-import { editYaml, removeCordisRows } from '../src/helpers/yaml.ts'
+import { editYaml, forEachRow, removeCordisRows } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 import type { RuleResult } from '../src/rule.ts'
 
@@ -63,29 +62,24 @@ export const removeProviderRows = defineRule({
   apply: (ctx) => mergeResults(...ctx.glob(BUNDLE_ROW_FILES).map((file) => removeCordisRows(ctx, file, PROVIDER_ROWS))),
 })
 
-/** True when the plugin's Config schema marks `field` as `.required()`. */
-function isRequired(source: string, field: string): boolean {
-  return new RegExp(`\\b${field}:\\s*z\\.string\\(\\)\\.required\\(\\)`).test(source)
+/** Schema form of a Config field: `required` for `z.string().required()`, `optional` for a plain `z.string()` call. */
+function fieldForm(source: string, field: string): 'required' | 'optional' | undefined {
+  if (new RegExp(`\\b${field}:\\s*z\\.string\\(\\)\\.required\\(\\)`).test(source)) return 'required'
+  if (new RegExp(`\\b${field}:\\s*z\\.string\\(\\)\\.(?:volatile|default|optional)\\(`).test(source)) return 'optional'
+  return undefined
 }
 
 /** Removes the `provider` and `model` keys of the `config` of rows named `agent-default-model`; an emptied `config` goes with them. */
 function dropDefaultSelection(ctx: RepoContext, file: string): RuleResult {
   return editYaml(ctx, file, (doc) => {
     let count = 0
-    const visit = (seq: Node | null | undefined): void => {
-      if (!isSeq(seq)) return
-      for (const item of seq.items) {
-        if (!isMap(item)) continue
-        const insert = item.get('insert', true)
-        if (isSeq(insert)) visit(insert)
-        if (item.get('id') !== 'agent-default-model') continue
-        const config = item.get('config', true)
-        if (!isMap(config)) continue
-        for (const key of ['provider', 'model']) if (config.delete(key)) count++
-        if (config.items.length === 0) item.delete('config')
-      }
-    }
-    visit(doc.contents as Node)
+    forEachRow(doc, (item) => {
+      if (item.get('id') !== 'agent-default-model') return
+      const config = item.get('config', true)
+      if (!isMap(config)) return
+      for (const key of ['provider', 'model']) if (config.delete(key)) count++
+      if (config.items.length === 0) item.delete('config')
+    })
     return count
   })
 }
@@ -99,7 +93,15 @@ export const defaultModel = defineRule({
       throw new SanitizeError('no-match', `agent-default-model source not found: ${DEFAULT_MODEL_SOURCE}`, 'provider/default-model')
     }
     const source = ctx.read(DEFAULT_MODEL_SOURCE)
-    const required = isRequired(source, 'provider') || isRequired(source, 'model')
+    const forms = [fieldForm(source, 'provider'), fieldForm(source, 'model')]
+    if (forms.includes(undefined)) {
+      throw new SanitizeError(
+        'parse',
+        `${DEFAULT_MODEL_SOURCE}: cannot classify the provider and model Config fields as required or optional`,
+        'provider/default-model',
+      )
+    }
+    const required = forms.includes('required')
     const files = ctx.glob(BUNDLE_ROW_FILES)
     const result = mergeResults(
       ...files.map((file) => (required ? removeCordisRows(ctx, file, DEFAULT_MODEL_ROW) : dropDefaultSelection(ctx, file))),
