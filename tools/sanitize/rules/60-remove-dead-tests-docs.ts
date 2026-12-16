@@ -2,7 +2,8 @@ import { posix } from 'node:path'
 import type { RepoContext } from '../src/context.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editExact, replaceText } from '../src/helpers/text.ts'
-import { removeTestCases } from '../src/helpers/ts.ts'
+import { removeImportsOf, removeStringEntries, removeTestCases } from '../src/helpers/ts.ts'
+import { removeCordisRows } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 import type { RuleResult } from '../src/rule.ts'
 
@@ -39,9 +40,16 @@ const APP_ONLY_SCRIPTS = [
   'scripts/python-runtime-*',
   'scripts/python-snapshot-workflow-order.spec.ts',
   'scripts/desktop-*',
-  // Web e2e round trip through the deleted DeepSeek web-search provider.
-  'apps/web/tests/web-search-round.e2e.ts',
+  // Native frame-forwarding e2e tests load the addon that only the deleted Desktop app builds (`build:native`).
+  'packages/shared-texture/frame-forwarding/tests/{desktop-bridge,event-backlog,receiver}-native.e2e.ts',
+  'packages/shared-texture/frame-forwarding/tests/event-backlog-stress.e2e.ts',
 ]
+
+/**
+ * Tests of deleted DeepSeek features that import no deleted package: the Web search round trip through the DeepSeek
+ * web-search provider and the native DeepSeek image-offload request snapshot. Deleted with the tests that import them.
+ */
+const DEEPSEEK_ONLY_TESTS = ['apps/web/tests/web-search-round.e2e.ts', 'apps/cli/tests/profiles/acp/tests/image-offload.expected.e2e.ts']
 
 /**
  * Tests of deleted DeepSeek features that never name a deleted package: the account service on the test context and
@@ -79,19 +87,38 @@ function resolveRelative(from: string, specifier: string): string[] {
   return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]
 }
 
+/** Matches an import, re-export, `require`, dynamic `import()` or `vi.mock` of a deleted package or one of its subpaths. */
+function deletedImportPattern(ctx: RepoContext): RegExp | undefined {
+  const names = [...ctx.deleted.names].sort()
+  if (names.length === 0) return undefined
+  const alt = names.map(escape).join('|')
+  return new RegExp(`(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\brequire\\(\\s*|\\bvi\\.mock\\(\\s*|^\\s*import\\s+)(['"])(?:${alt})(?:/[^'"\\n]*)?\\1`, 'm')
+}
+
+/** Matches a Cordis fixture row that loads a deleted package (`name: <package>`). */
+function deletedRowPattern(ctx: RepoContext): RegExp | undefined {
+  const names = [...ctx.deleted.names].sort()
+  if (names.length === 0) return undefined
+  return new RegExp(`^\\s*(?:-\\s+)?name:\\s*(['"]?)(?:${names.map(escape).join('|')})\\1\\s*$`, 'm')
+}
+
 /**
- * Deletes test files that reference a deleted package, are live DeepSeek tests or read a deleted workflow, then every
- * remaining test file that imports a deleted test file or a file inside a deleted package directory through a relative
- * path, until nothing more is deleted.
+ * Deletes test files that import a deleted package (or, for YAML fixtures, load one as a Cordis row), are live
+ * DeepSeek tests, read a deleted workflow, exercise a deleted DeepSeek feature, or are listed in
+ * {@link DEEPSEEK_ONLY_TESTS}; then every remaining test file that imports a deleted test file, a file inside a deleted
+ * package directory or a missing local module through a relative path, until nothing more is deleted. A test that only
+ * mentions a deleted package is not deleted here; `dead/deleted-package-mentions` edits those first.
  */
 function deleteDeadTests(ctx: RepoContext): RuleResult {
-  const names = deletedNamePattern(ctx)
+  const imports = deletedImportPattern(ctx)
+  const rows = deletedRowPattern(ctx)
   const tests = ctx.glob(TEST_FILES, ['**/node_modules/**', 'snapshots/**']).filter((f) => readable(ctx, f))
-  const dead = new Set<string>()
+  const dead = new Set<string>(DEEPSEEK_ONLY_TESTS.filter((f) => ctx.exists(f)))
   for (const file of tests) {
     const text = ctx.read(file)
     if (
-      (names && names.test(text))
+      (imports && SOURCE.test(file) && imports.test(text))
+      || (rows && /\.ya?ml$/.test(file) && rows.test(text))
       || (LIVE_TEST.test(file) && text.includes(API_KEY))
       || READS_WORKFLOW.test(text)
       || DEEPSEEK_FEATURE.test(text)
@@ -153,12 +180,83 @@ function deleteDeadSnapshots(ctx: RepoContext): RuleResult {
   return { ...deletePaths(ctx, paths), matched: sorted.length }
 }
 
+/**
+ * Specs deleted because they import a deleted package as a model adapter or serializer fixture and cannot be kept
+ * without rewriting them against another provider. Accepted coverage loss (C6).
+ */
+const ACCEPTED_LOSSES = [
+  'spill-policy multimodal*.spec.ts, subagent continuation-messages-adapter.spec.ts, compaction-image-offload image-offload.spec.ts, cua-macos large-image-ptc.spec.ts, tool-agent-team tool-team.spec.ts: import dsh-llm-deepseek as a serializer/adapter fixture',
+  'llm-pi-ai protocol-roundtrip.spec.ts, llm-retry {invalid-tool-arguments,transport-recovery}.spec.ts, sdk/server server.spec.ts, tool-fs and subagent-spawn-in-process tests/harness.ts (and the specs importing them): assemble the DeepSeek API-key provider (dsh-deepseek-auth, dsh-llm-deepseek-api-key) as their model',
+  'llm-replay llm-replay.spec.ts: imports dsh-deepseek-llm-api-extensions; tool-web integration.spec.ts: imports dsh-web-deepseek-api',
+  'Web e2e home-greeting, settings-appearance, sidebar-alignment, cot-translation-paid (dsh-deepseek-account), model-badge (dsh-llm-deepseek); ui-entry-customization menu and ui-sidebar panel-list client specs (dsh-client-product-analytics)',
+  'webworker-packer image-loadable.spec.ts keeps its other cases; the plugin-inventory case loaded the deleted inventory package',
+]
+
 export const removeDeadTests = defineRule({
   id: 'dead/tests',
   phase: 'detach',
   description:
-    'Delete tests and fixtures that import a deleted package, need DEEPSEEK_API_KEY or read a deleted workflow, and the tests that import them',
-  apply: deleteDeadTests,
+    'Delete tests that import a deleted package (YAML fixtures: load one as a row), need DEEPSEEK_API_KEY, read a deleted workflow or test a deleted DeepSeek feature, and the tests that import them',
+  apply: (ctx) => ({ ...deleteDeadTests(ctx), notes: ACCEPTED_LOSSES }),
+})
+
+/** Builds a pattern matching any deleted package name as a whole token, or one that never matches. */
+function namesOrNever(ctx: RepoContext): RegExp {
+  return deletedNamePattern(ctx) ?? /(?!)/
+}
+
+/** Own-line `['<row id>', '<deleted package>'],` tuples in expected-roster tables. */
+function rosterTupleLine(ctx: RepoContext): RegExp {
+  const names = [...ctx.deleted.names].sort().map(escape).join('|')
+  return new RegExp(`^ *\\['[\\w-]+', '(?:${names})'\\],\\n`, 'gm')
+}
+
+const IMAGE_LOADABLE = 'packages/experimental/webworker-packer/tests/image-loadable.spec.ts'
+const COMMAND_FEEDBACK_SPEC = 'packages/feedback/command-feedback/tests/command-feedback.spec.ts'
+const COMMAND_FEEDBACK_LOADER_SPEC = 'packages/feedback/command-feedback/tests/loader-composition.spec.ts'
+
+/**
+ * Edits tests that only mention a deleted package so `dead/tests` keeps them: expected-roster rows and list entries
+ * naming a deleted package, assertions about a deleted package's rows, a fixture module name, the plugin-inventory case
+ * of the packed-image spec, patch rows that disable a deleted provider row, and the anonymous-user mocks of the feedback
+ * command specs, whose source no longer reads an anonymous id.
+ */
+export const removeDeletedPackageMentions = defineRule({
+  id: 'dead/deleted-package-mentions',
+  phase: 'detach',
+  description: 'Edit tests that only mention a deleted package so they are kept: remove the entries, assertions and mocks naming it',
+  apply: (ctx) => {
+    const names = [...ctx.deleted.names]
+    return mergeResults(
+      editExact(ctx, [
+        { file: 'apps/cli/tests/built-bin.e2e.ts', from: rosterTupleLine(ctx), to: '' },
+        { file: 'packages/bundle/sdk-minimal/tests/sdk-minimal.spec.ts', from: rosterTupleLine(ctx), to: '' },
+        // Any non-MCP module serves this fixture row; the deleted provider package is not loaded.
+        {
+          file: 'packages/experimental/client-ui-connectors/tests/custom-servers.spec.ts',
+          from: "module: '@deepseek-ai/dsh-llm-deepseek' }",
+          to: "module: '@deepseek-ai/dsh-llm-pi-ai' }",
+        },
+        { file: IMAGE_LOADABLE, from: /^const PLUGIN_INVENTORY = [^\n]*\n/m, to: '' },
+        { file: IMAGE_LOADABLE, from: /^let pluginInventoryMemo: [^\n]*\nconst packedPluginInventory = [\s\S]*?\n\}\)\n\n?/m, to: '' },
+        { file: COMMAND_FEEDBACK_SPEC, from: /^const \{ USER_ID, getOrCreateAnonymousUserId \} = vi\.hoisted\([\s\S]*?\n\}\)\n\n/m, to: '' },
+        { file: COMMAND_FEEDBACK_SPEC, from: /^vi\.mock\('@deepseek-ai\/dsh-anonymous-user-id', [\s\S]*?\n\}\)\)\n\n/m, to: '' },
+        { file: COMMAND_FEEDBACK_SPEC, from: /^beforeEach\(\(\) => getOrCreateAnonymousUserId\.mockClear\(\)\)\n\n?/m, to: '' },
+        { file: COMMAND_FEEDBACK_SPEC, from: /^ *expect\(getOrCreateAnonymousUserId\)\.not\.toHaveBeenCalled\(\)\n/gm, to: '' },
+        { file: COMMAND_FEEDBACK_SPEC, from: '\\nAnonymous user: ${USER_ID}.', to: '' },
+        // Only the anonymous-user mock used these.
+        { file: COMMAND_FEEDBACK_SPEC, from: "import { beforeEach, describe, expect, it, vi } from 'vitest'", to: "import { describe, expect, it } from 'vitest'" },
+        { file: COMMAND_FEEDBACK_LOADER_SPEC, from: "import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n", to: '' },
+        { file: COMMAND_FEEDBACK_LOADER_SPEC, from: /^ *const userId = getOrCreateAnonymousUserId\([^\n]*\n/m, to: '' },
+        { file: COMMAND_FEEDBACK_LOADER_SPEC, from: '\\nAnonymous user: ${userId}.', to: '' },
+      ]),
+      removeTestCases(ctx, [IMAGE_LOADABLE], [/packedPluginInventory\(\)/]),
+      removeStringEntries(ctx, ['packages/boot/app-boot/tests/profile.spec.ts', 'packages/client/ui-plugin-manager/tests/components.client.spec.tsx'], names),
+      removeImportsOf(ctx, ['packages/bundle/base/tests/base.spec.ts'], [], { removeCallsMatching: [namesOrNever(ctx)] }),
+      ...['apps/cli/tests/profiles/acp/tests/fixtures/control-surface/cordis.yml', 'packages/subagent/subagent-dsh-sdk/tests/fixtures/loader/child.patch.yml']
+        .map((file) => removeCordisRows(ctx, file, { name: names })),
+    )
+  },
 })
 
 export const removeDeadSnapshots = defineRule({

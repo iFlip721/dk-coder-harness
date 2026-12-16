@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RepoContext } from '../src/context.ts'
@@ -23,6 +23,13 @@ describe('removeTestCases', () => {
       "import { it, expect } from 'vitest'\nimport type {} from './augment.ts'\n\nit('keeps', () => { expect(1).toBe(1) })\n",
     )
     expect(result).toEqual({ changed: ['a.spec.ts'], matched: 2 })
+  })
+
+  it('deletes a file whose every test case was removed', () => {
+    const src = "import { it } from 'vitest'\nimport { track } from './t.ts'\n\nit('tracks', () => { track('productAnalytics') })\n"
+    const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src, 'b.spec.ts': "describe('x', () => { it('y', () => {}) })\n" }))
+    expect(removeTestCases(ctx, ['*.ts'], [/productAnalytics/])).toEqual({ changed: ['a.spec.ts'], matched: 1 })
+    expect(existsSync(join(ctx.root, 'a.spec.ts'))).toBe(false)
   })
 
   it('leaves files without a matching case untouched', () => {
