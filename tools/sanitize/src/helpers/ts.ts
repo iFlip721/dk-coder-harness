@@ -331,6 +331,44 @@ function removeEmptySuites(sf: SourceFile): void {
   for (const stmt of suites.reverse()) if (!stmt.wasForgotten() && !hasCase(stmt)) stmt.remove()
 }
 
+/** Identifier occurrence counts across the file. */
+function identifierCounts(sf: SourceFile): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const id of sf.getDescendantsOfKind(SyntaxKind.Identifier)) counts.set(id.getText(), (counts.get(id.getText()) ?? 0) + 1)
+  return counts
+}
+
+/** Names of the file's top-level, non-exported functions and single-name variables that some code references. */
+function usedTopLevelNames(sf: SourceFile): Set<string> {
+  const counts = identifierCounts(sf)
+  return new Set(topLevelDeclarations(sf).map(([name]) => name).filter((name) => (counts.get(name) ?? 0) > 1))
+}
+
+function topLevelDeclarations(sf: SourceFile): Array<[name: string, statement: Statement]> {
+  const out: Array<[string, Statement]> = []
+  for (const stmt of sf.getStatements()) {
+    if (Node.isFunctionDeclaration(stmt) && !stmt.isExported() && stmt.getName() !== undefined) out.push([stmt.getName()!, stmt])
+    if (Node.isVariableStatement(stmt) && !stmt.isExported() && stmt.getDeclarations().length === 1) {
+      const name = stmt.getDeclarations()[0]!.getNameNode()
+      if (Node.isIdentifier(name)) out.push([name.getText(), stmt])
+    }
+  }
+  return out
+}
+
+/**
+ * Removes top-level helpers that only removed test cases used: a non-exported function or single-name variable that was
+ * referenced before the removal and no longer is, repeated until none is left, so `noUnusedLocals` still passes.
+ */
+function pruneOrphanedDeclarations(sf: SourceFile, usedBefore: Set<string>): void {
+  for (;;) {
+    const counts = identifierCounts(sf)
+    const orphans = topLevelDeclarations(sf).filter(([name]) => usedBefore.has(name) && (counts.get(name) ?? 0) <= 1)
+    if (orphans.length === 0) return
+    for (const [, stmt] of orphans) stmt.remove()
+  }
+}
+
 /** Removes import specifiers (and then empty declarations) whose binding is not referenced elsewhere in the file. */
 function pruneUnusedImports(sf: SourceFile): void {
   const counts = new Map<string, number>()
@@ -375,6 +413,7 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
         overwrite: true,
         scriptKind: file.endsWith('x') ? ScriptKind.TSX : ScriptKind.TS,
       })
+      const usedBefore = usedTopLevelNames(sf)
       const cases = sf.getDescendantsOfKind(SyntaxKind.ExpressionStatement).filter((s) => {
         const expr = s.getExpression()
         return Node.isCallExpression(expr) && TEST_CALL.test(expr.getExpression().getText()) && patterns.some((re) => test(re, s.getText()))
@@ -386,6 +425,7 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
       }
       if (count > 0) {
         removeEmptySuites(sf)
+        pruneOrphanedDeclarations(sf, usedBefore)
         pruneUnusedImports(sf)
       }
       empty = count > 0 && !sf.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
