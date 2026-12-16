@@ -81,7 +81,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           tools/sanitize/scripts/stage.sh "$OUT" --upstream-sha "$UPSTREAM_SHA" 2>&1 | tee "$RUNNER_TEMP/logs/stage.log"
 
-      - name: Gate (install, typecheck, build)
+      - name: Gate (install, typecheck, build, unit tests)
         run: tools/sanitize/scripts/gate.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/gate.log"
 
       - name: Free and check disk space
