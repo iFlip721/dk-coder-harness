@@ -10,7 +10,6 @@ const run = (...args: string[]) => spawnSync('npx', ['tsx', 'src/cli.ts', ...arg
 
 const ALLOWED_TREE = {
   LICENSE: 'Copyright (c) 2026 DeepSeek\n',
-  'THIRD_PARTY_NOTICES.md': 'Derived from DeepSeek Harness\n',
   'package.json': '{"dependencies":{"@deepseek-ai/libreoffice-kit":"1.0.0"}}\n',
   'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit@1.0.0': {}\n",
 }
@@ -48,6 +47,15 @@ describe('cli', () => {
   it('skips the audit when --until is set', () => {
     const root = makeTree({ 'a.txt': 'DeepSeek' })
     expect(run('--root', root, '--until', 'delete').status).toBe(0)
+  })
+
+  it('surfaces the original error when the report cannot be written', () => {
+    const root = makeTree({ 'src/a.ts': 'DeepSeek\n' })
+    const blocker = makeTree({ file: 'x' })
+    const r = run('--root', root, '--report', join(blocker, 'file', 'report.json'))
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('code: audit')
+    expect(r.stderr).toContain('could not write report')
   })
 
   it('exits 2 for an empty or unknown --until and unknown --only ids', () => {
