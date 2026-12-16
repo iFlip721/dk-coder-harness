@@ -186,6 +186,32 @@ describe('publish.sh live path (local bare origin, gh stand-in)', () => {
     expect(spawnSync('git', [`--git-dir=${f.bare}`, 'merge-base', 'master', tip]).status).toBe(1)
   })
 
+  it('keeps the README.md maintained on the branch and seeds it from the sanitized tree when absent', () => {
+    const f = fixture({ 'package.json': '{}\n', 'README.md': '# sanitized v1\n', 'a.txt': 'one\n' })
+    const seed = publishLive(f)
+    expect(seed.status, seed.stderr).toBe(0)
+    expect(remote(f, 'show', `${BRANCH}:README.md`)).toBe('# sanitized v1')
+    // The owner edits README.md directly on the branch.
+    git(f.work, 'fetch', '-q', 'origin')
+    git(f.work, 'checkout', '-q', '-b', 'own', 'origin/sanitize/coder-harness')
+    writeFileSync(join(f.work, 'README.md'), '# owner copy\n')
+    git(f.work, 'commit', '-q', '-am', 'docs: own README')
+    git(f.work, 'push', '-q', 'origin', 'own:sanitize/coder-harness')
+    git(f.work, 'checkout', '-q', 'master')
+    // A README-only upstream change publishes nothing.
+    writeFileSync(join(f.out, 'README.md'), '# sanitized v2\n')
+    const readmeOnly = publishLive(f, '2222222222')
+    expect(readmeOnly.status, readmeOnly.stderr).toBe(0)
+    expect(readmeOnly.stdout).toContain('No changes')
+    // Other changes publish, and the owner's README.md survives.
+    writeFileSync(join(f.out, 'a.txt'), 'two\n')
+    const r = publishLive(f, '3333333333')
+    expect(r.status, r.stderr).toBe(0)
+    expect(r.stdout).toContain('keeping README.md from sanitize/coder-harness')
+    expect(remote(f, 'show', `${BRANCH}:README.md`)).toBe('# owner copy')
+    expect(remote(f, 'show', `${BRANCH}:a.txt`)).toBe('two')
+  })
+
   it('overwrites a stale run branch with a lease and reuses an open PR', () => {
     const f = fixture({ 'package.json': '{}\n', 'a.txt': 'one\n' })
     expect(publishLive(f).status).toBe(0)
