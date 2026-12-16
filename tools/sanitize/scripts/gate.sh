@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, build, then the unit tests (`pnpm run test`;
-# files that fail in the parallel run are run again serially, and the gate fails only if they fail again).
+# files that fail in the parallel run are run again serially with a 60 s timeout, and the gate fails if they fail again).
 # The lockfile is not refreshed here: stage.sh writes it, and --frozen-lockfile checks it.
 # A staged tree without .git gets a one-commit repository of exactly the files in <out-dir>.files first, because the build records `git rev-parse HEAD`.
 # Usage: scripts/gate.sh <out-dir> [--skip-build] [--skip-tests]
@@ -50,9 +50,9 @@ if [ "$skip_tests" = false ]; then
   # The exec-host sandbox tests expect the OS temp directory to differ from /tmp, as it does on macOS and on upstream's
   # CI hosts; hosted Linux runners leave TMPDIR unset. Give the suite its own temp directory outside /tmp.
   case "${TMPDIR:-/tmp}" in /tmp | /tmp/) export TMPDIR="${RUNNER_TEMP:-$HOME}/gate-unit-tmp"; mkdir -p "$TMPDIR" ;; esac
-  # Upstream runs the full suite serially or on 64-core hosts. On a small runner, contention can time out git- and
-  # process-heavy files, so a file that fails in the parallel run is run again on its own, serially; the gate fails
-  # only if it fails again.
+  # Upstream runs the full suite serially or on 64-core hosts. On a small hosted runner, git- and process-heavy files
+  # exceed vitest's 5 s default even alone, so a file that fails in the parallel run is run again serially with a 60 s
+  # test and hook timeout; the gate fails if it fails again (an assertion failure, or a test that takes over 60 s).
   if ! pnpm run test --reporter=default --reporter=json --outputFile="$unit/report.json"; then
     [ -s "$unit/report.json" ] || { echo "unit tests failed without a JSON report" >&2; exit 1; }
     node -e '
@@ -63,6 +63,6 @@ if [ "$skip_tests" = false ]; then
     [ -s "$unit/failed" ] || { echo "unit tests failed but the report names no failed file" >&2; exit 1; }
     echo "re-running $(wc -l <"$unit/failed" | tr -d ' ') failed test file(s) serially:"
     cat "$unit/failed"
-    xargs pnpm exec vitest run --no-file-parallelism --maxWorkers=1 <"$unit/failed"
+    xargs pnpm exec vitest run --no-file-parallelism --maxWorkers=1 --testTimeout=60000 --hookTimeout=60000 <"$unit/failed"
   fi
 fi
