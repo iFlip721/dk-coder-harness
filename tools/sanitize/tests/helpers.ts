@@ -16,9 +16,11 @@ export function makeTree(spec: TreeSpec): string {
   return root
 }
 
-/** Files whose lines satisfy the shipped allowlist's pi-ai `deepseek` rows (rule 50 keeps the provider id excluded). */
+/** Files whose lines satisfy the shipped allowlist's scoped rows: the pi-ai `deepseek` literals (rule 50 keeps the provider id excluded) and the app-boot `dsh: ` diagnostics. */
 export const PI_AI_ALLOWED_ROWS: Record<string, string> = {
   'packages/llm/llm-pi-ai/src/catalog.ts':
     "  'deepseek': true,\n// thinkingFormat: deepseek\nbuiltinProviders().filter(provider => provider.id !== 'deepseek')\n",
   'packages/llm/llm-pi-ai/scripts/gen-provider-data.ts': "type T = Exclude<BuiltinProvider, 'deepseek'>\n",
+  // The app-boot binName diagnostics the MCP manager composition spec reads.
+  'packages/mcp/mcp-manager/tests/composition.spec.ts': "expect(warning).toContain('dsh: warning: 1 entry did not activate')\n",
 }

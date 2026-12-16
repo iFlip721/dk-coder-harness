@@ -43,6 +43,11 @@ export const allowlist: AllowEntry[] = [
     reason: "Source repository of the external MPL-2.0 package, named by its attribution and notices",
   },
   ...PI_AI_LITERALS,
+  {
+    path: 'packages/mcp/mcp-manager/tests/composition.spec.ts',
+    pattern: /'dsh: warning: /,
+    reason: "App-boot prefixes these diagnostics with its binName, whose default is the 'dsh' identifier the command rename keeps",
+  },
 ]
 
 /** Patterns the rename must leave untouched everywhere: libreoffice-kit names, its repository and copyright lines. */

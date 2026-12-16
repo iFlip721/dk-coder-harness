@@ -40,6 +40,8 @@ import {
   removeAnalyticsAssertions,
   removeAnalyticsTestCases,
   removeDeletedPathTestReferences,
+  removeDeletedDocReferences,
+  removeDeletedFileTestCases,
   removeDeletedRowAssertions,
   removeAppOnlyScripts,
   removeDeadSnapshots,
@@ -56,6 +58,8 @@ import {
   deleteDeepSeekTestLeftovers,
   escapeNulLiteral,
   keepRenameSensitiveFixtures,
+  prunePersistenceSchemaRule,
+  removeCatalogReproductionCase,
   pruneStaleBaselines,
   removeDeepSeekCatalogEntries,
   removeDeepSeekRuntimeDefaults,
@@ -76,7 +80,7 @@ import { removeObsoleteRouteTests, removeWebSearchAccountSettings, rewordAccount
 import { vendorUrlRule } from './78-vendor-urls.ts'
 import { renamePathsRule } from './80-rename-paths.ts'
 import { renameCommandRule } from './82-rename-command.ts'
-import { renameContentsRule } from './85-rename-contents.ts'
+import { refreshLintFingerprints, renameContentsRule } from './85-rename-contents.ts'
 import { renameDisplayBrand } from './86-rename-display-brand.ts'
 import { lockfile } from './90-lockfile.ts'
 import { selfRemoval } from './99-self-removal.ts'
@@ -144,6 +148,8 @@ export const rules: Rule[] = [
   routeSdkTests,
   removeRemovedBehaviorCases,
   keepRenameSensitiveFixtures,
+  prunePersistenceSchemaRule,
+  removeCatalogReproductionCase,
   removeExternalModelIds,
   removeUpstreamCitation,
   removeAccountRoute,
@@ -156,11 +162,15 @@ export const rules: Rule[] = [
   removeRouteDocs,
   deleteAccountE2e,
   movePiAiTestsOffDeepSeek,
+  // Last in the detach phase: these remove references to whatever the rules above deleted.
+  removeDeletedFileTestCases,
+  removeDeletedDocReferences,
   vendorUrlRule,
   renamePathsRule,
   renameCommandRule,
   renameContentsRule,
   renameDisplayBrand,
+  refreshLintFingerprints,
   lockfile,
   selfRemoval,
 ]
