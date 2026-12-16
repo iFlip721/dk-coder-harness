@@ -11,22 +11,26 @@ const ignored = picomatch(RENAME_IGNORE.flatMap((p) => [p, `${p}/**`]), { dot: t
 /** A `"dsh"` or `"dsh-<name>"` key, renamed to `"cdh"`/`"cdh-<name>"`. */
 const DSH_KEY = /"dsh(-[\w-]+)?"(\s*:)/g
 
-function renameKeys(block: string): { text: string; count: number } {
+function renameKeys(block: string, bins: Set<string>): { text: string; count: number } {
   let count = 0
   const text = block.replace(DSH_KEY, (_, suffix: string | undefined, colon: string) => {
     count++
+    if (suffix !== undefined) bins.add(`dsh${suffix}`)
     return `"cdh${suffix ?? ''}"${colon}`
   })
   return { text, count }
 }
 
-/** Renames `dsh`/`dsh-*` keys inside every package.json `bin` object and the root `dsh` script. */
-function renameManifestCommands(ctx: RepoContext): RuleResult {
+/**
+ * Renames `dsh`/`dsh-*` keys inside every package.json `bin` object and the root `dsh` script, adding each renamed
+ * `dsh-<name>` bin to `bins`.
+ */
+function renameManifestCommands(ctx: RepoContext, bins: Set<string>): RuleResult {
   const result = replaceText(ctx, ['**/package.json'], (text, path) => {
     if (ignored(path)) return { text, count: 0 }
     let count = 0
     let next = text.replace(/("bin"\s*:\s*\{)([^{}]*)(\})/g, (_, open: string, body: string, close: string) => {
-      const renamed = renameKeys(body)
+      const renamed = renameKeys(body, bins)
       count += renamed.count
       return `${open}${renamed.text}${close}`
     })
@@ -46,9 +50,32 @@ export const renameCommandRule = defineRule({
   id: 'rename/command',
   phase: 'rename-contents',
   description: 'Rename the dsh executable to cdh: bin keys, the root script and every command-token invocation',
-  apply: (ctx) =>
-    mergeResults(
-      renameManifestCommands(ctx),
+  apply: (ctx) => {
+    const bins = new Set<string>()
+    const manifests = renameManifestCommands(ctx, bins)
+    return mergeResults(
+      manifests,
       replaceText(ctx, ['**/*'], (text, path) => (ignored(path) ? { text, count: 0 } : renameCommands(text))),
-    ),
+      renameBinCallers(ctx, bins),
+    )
+  },
 })
+
+/**
+ * Renames every other occurrence of a renamed `dsh-<name>` bin (scripts that invoke it, its usage text, gate tables)
+ * as a whole token; a package name such as `@scope/dsh-<name>` or `dsh-<name>-lib` is a different token.
+ */
+function renameBinCallers(ctx: RepoContext, bins: Set<string>): RuleResult {
+  if (bins.size === 0) return { changed: [], matched: 0 }
+  const names = [...bins].sort().map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const token = new RegExp(`(?<![\\w@/.-])(?:${names.join('|')})(?![\\w-])`, 'g')
+  return replaceText(ctx, ['**/*'], (text, path) => {
+    if (ignored(path)) return { text, count: 0 }
+    let count = 0
+    const next = text.replace(token, (m) => {
+      count++
+      return `cdh${m.slice('dsh'.length)}`
+    })
+    return { text: next, count }
+  })
+}

@@ -6,6 +6,9 @@ import { removeRootScripts, removeWorkspaceGlobs } from '../src/helpers/json.ts'
 import { deleteDesktopApps, removeDesktopRows } from '../rules/20-remove-desktop.ts'
 import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryRows } from '../rules/10-remove-telemetry.ts'
 import { scopeWebOnly } from '../rules/70-scope-web-only.ts'
+import { removeDeadSnapshots } from '../rules/60-remove-dead-tests-docs.ts'
+import { pruneStaleBaselines } from '../rules/76-deepseek-leftovers.ts'
+import { existsSync, lstatSync } from 'node:fs'
 import { makeTree } from './helpers.ts'
 
 const pkg = (name: string) => `{"name":"${name}"}\n`
@@ -122,5 +125,37 @@ describe('telemetry rules', () => {
     const ctx = RepoContext.load(tree())
     expect((await deleteTelemetryDocs.apply(ctx)).matched).toBe(2)
     expect(ctx.exists('docs/subsystems/other.md')).toBe(true)
+  })
+})
+
+describe('leftover cleanups', () => {
+  it('prunes only baseline keys and manifest entries whose file this run deleted', async () => {
+    const root = makeTree({
+      'scripts/a.baseline.json': '{\n  "gone/x.ts": 1,\n  "upstream-stale/y.ts": 2,\n  "kept/z.ts": 3,\n  "rule-name": 4\n}\n',
+      'scripts/type-equiv.manifest.json': '{\n  "entries": [\n    {\n      "source": "gone/x.ts"\n    },\n    {\n      "source": "upstream-stale/y.ts"\n    }\n  ]\n}\n',
+      'gone/x.ts': '',
+      'kept/z.ts': '',
+    })
+    const ctx = RepoContext.load(root)
+    ctx.delete('gone')
+    const result = await pruneStaleBaselines.apply(ctx)
+    expect(result.matched).toBe(2)
+    expect(JSON.parse(readFileSync(join(root, 'scripts/a.baseline.json'), 'utf8'))).toEqual({ 'upstream-stale/y.ts': 2, 'kept/z.ts': 3, 'rule-name': 4 })
+    expect(JSON.parse(readFileSync(join(root, 'scripts/type-equiv.manifest.json'), 'utf8'))).toEqual({ entries: [{ source: 'upstream-stale/y.ts' }] })
+  })
+
+  it('deletes a symlink whose target was in a deleted snapshot case', async () => {
+    const root = makeTree({
+      'snapshots/acp/dead-case/cordis.yml': 'model: deepseek-v4-flash\n',
+      'snapshots/acp/live-case/cordis.yml': 'model: other\n',
+      'apps/cli/tests/profiles/acp/cordis.yml': { link: '../../../../../snapshots/acp/dead-case/cordis.yml' },
+      'apps/cli/tests/profiles/web/cordis.yml': { link: '../../../../../snapshots/acp/live-case/cordis.yml' },
+    })
+    const ctx = RepoContext.load(root)
+    await removeDeadSnapshots.apply(ctx)
+    expect(existsSync(join(root, 'snapshots/acp/dead-case'))).toBe(false)
+    expect(() => lstatSync(join(root, 'apps/cli/tests/profiles/acp/cordis.yml'))).toThrow()
+    expect(ctx.exists('apps/cli/tests/profiles/acp/cordis.yml')).toBe(false)
+    expect(lstatSync(join(root, 'apps/cli/tests/profiles/web/cordis.yml')).isSymbolicLink()).toBe(true)
   })
 })

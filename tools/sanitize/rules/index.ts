@@ -57,6 +57,14 @@ import {
   removeExternalModelIds,
   removeUpstreamCitation,
 } from './76-deepseek-leftovers.ts'
+import {
+  deleteAccountE2e,
+  movePiAiTestsOffDeepSeek,
+  removeAccountRoute,
+  removeCotTranslationCopy,
+  removeRouteDocs,
+  removeWebSearchRoutes,
+} from './77-deepseek-routes.ts'
 import { vendorUrlRule } from './78-vendor-urls.ts'
 import { renamePathsRule } from './80-rename-paths.ts'
 import { renameCommandRule } from './82-rename-command.ts'
@@ -119,6 +127,12 @@ export const rules: Rule[] = [
   removeDeepSeekRuntimeDefaults,
   removeExternalModelIds,
   removeUpstreamCitation,
+  removeAccountRoute,
+  removeWebSearchRoutes,
+  removeCotTranslationCopy,
+  removeRouteDocs,
+  deleteAccountE2e,
+  movePiAiTestsOffDeepSeek,
   vendorUrlRule,
   renamePathsRule,
   renameCommandRule,

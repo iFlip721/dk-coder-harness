@@ -155,7 +155,7 @@ const CASE_MODULE = /\.(?:mjs|d\.mts)$/
 /**
  * Deletes `snapshots/<group>/<case>/` directories that reference a deleted package or the DeepSeek provider. A case
  * whose path a source file outside `snapshots/` names keeps its `.mjs`/`.d.mts` fixture modules, which those tests
- * import; the rest of the case is deleted.
+ * import; the rest of the case is deleted, along with any symlink elsewhere whose target this deletes.
  */
 function deleteDeadSnapshots(ctx: RepoContext): RuleResult {
   const names = deletedNamePattern(ctx)
@@ -177,7 +177,10 @@ function deleteDeadSnapshots(ctx: RepoContext): RuleResult {
   const paths = sorted.flatMap((dir) =>
     referenced.has(dir) ? ctx.glob(`${dir}/**`).filter((f) => !CASE_MODULE.test(f)) : [dir],
   )
-  return { ...deletePaths(ctx, paths), matched: sorted.length }
+  const result = deletePaths(ctx, paths)
+  const links = ctx.files().filter((f) => ctx.isSymlink(f) && ctx.wasDeleted(posix.join(posix.dirname(f), ctx.linkTarget(f))))
+  for (const link of links) ctx.delete(link)
+  return { changed: [...result.changed, ...links].sort(), matched: sorted.length }
 }
 
 /**

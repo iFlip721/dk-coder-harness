@@ -71,6 +71,21 @@ describe('rename/command', () => {
     expect(read(root, 'packages/p/package.json')).toContain('"cdh-pack-vfs-image": "./bin.js"')
     expect(read(root, 'tools/sanitize/README.md')).toBe('pnpm dsh web\n')
   })
+
+  it('renames every caller of a renamed dsh-<name> bin, leaving package names alone', async () => {
+    const root = makeTree({
+      'package.json': '{\n  "scripts": {\n    "dsh": "node bin.ts"\n  }\n}\n',
+      'packages/p/package.json': '{\n  "name": "@deepseek-ai/dsh-pack-vfs-image-lib",\n  "bin": {\n    "dsh-pack-vfs-image": "./bin.js"\n  }\n}\n',
+      'apps/web/package.json': '{\n  "scripts": {\n    "build:preview": "vite build && dsh-pack-vfs-image --out x"\n  }\n}\n',
+      'packages/p/src/bin.ts': "const BIN_NAME = 'dsh-pack-vfs-image'\n// Usage: dsh-pack-vfs-image --out <file>\n",
+      'scripts/verify.ts': "['packages/p/package.json', { 'dsh-pack-vfs-image': './bin.js' }],\n",
+    })
+    await renameCommandRule.apply(RepoContext.load(root))
+    expect(read(root, 'apps/web/package.json')).toContain('vite build && cdh-pack-vfs-image --out x')
+    expect(read(root, 'packages/p/src/bin.ts')).toBe("const BIN_NAME = 'cdh-pack-vfs-image'\n// Usage: cdh-pack-vfs-image --out <file>\n")
+    expect(read(root, 'scripts/verify.ts')).toBe("['packages/p/package.json', { 'cdh-pack-vfs-image': './bin.js' }],\n")
+    expect(read(root, 'packages/p/package.json')).toContain('"name": "@deepseek-ai/dsh-pack-vfs-image-lib"')
+  })
 })
 
 describe('rename/contents', () => {

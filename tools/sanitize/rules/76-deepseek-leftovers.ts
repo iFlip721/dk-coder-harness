@@ -47,7 +47,8 @@ const BASELINES = 'scripts/*.baseline.json'
 const TYPE_EQUIV_MANIFEST = 'scripts/type-equiv.manifest.json'
 
 /**
- * Removes gate-baseline keys and type-equivalence entries naming files that no longer exist. Both files are
+ * Removes gate-baseline keys and type-equivalence entries naming files this run deleted; a key whose file was
+ * already missing upstream is kept, so the gate that owns it still reports it. Both files are
  * `JSON.stringify(value, null, 2)` output, so reserializing keeps every remaining byte unchanged.
  */
 export const pruneStaleBaselines = defineRule({
@@ -66,13 +67,13 @@ export const pruneStaleBaselines = defineRule({
     for (const file of ctx.glob([BASELINES])) {
       const text = ctx.read(file)
       const data = JSON.parse(text) as Record<string, unknown>
-      const kept = Object.entries(data).filter(([key]) => !key.includes('/') || ctx.exists(key))
+      const kept = Object.entries(data).filter(([key]) => !ctx.wasDeleted(key))
       matched += Object.keys(data).length - kept.length
       write(file, Object.fromEntries(kept), text)
     }
     const text = ctx.read(TYPE_EQUIV_MANIFEST)
     const manifest = JSON.parse(text) as { entries: Array<{ source: string }> }
-    const entries = manifest.entries.filter((entry) => ctx.exists(entry.source))
+    const entries = manifest.entries.filter((entry) => !ctx.wasDeleted(entry.source))
     matched += manifest.entries.length - entries.length
     write(TYPE_EQUIV_MANIFEST, { ...manifest, entries }, text)
     return { changed: changed.sort(), matched }

@@ -107,6 +107,10 @@ describe('renameCommands', () => {
     ['Usage: dsh plugin [options]', 'Usage: cdh plugin [options]'],
     ['DSH_HOME=x dsh web', 'DSH_HOME=x cdh web'],
     ['pnpm build && dsh --profile web', 'pnpm build && cdh --profile web'],
+    ['a one-shot `CODER_HARNESS_API_KEY=… dsh` could override', 'a one-shot `CODER_HARNESS_API_KEY=… cdh` could override'],
+    ['DSH_HOME=/tmp/home dsh', 'DSH_HOME=/tmp/home cdh'],
+    ['(`CODER_HARNESS_API_KEY=… dsh`)', '(`CODER_HARNESS_API_KEY=… cdh`)'],
+    ['use a bare `dsh <config>` positional', 'use a bare `cdh <config>` positional'],
   ]
   for (const [i, o] of changes) it(`${i} -> ${o}`, () => expect(renameCommands(i).text).toBe(o))
   // A quoted bare `dsh` or a line-initial object key or operand is an identifier (the package-manifest field), not a command.
