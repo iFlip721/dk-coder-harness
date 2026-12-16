@@ -28,8 +28,19 @@ function combined(match: string, sep: string): string {
   return `Coder${sep}Harness`
 }
 
-const CODE_BEFORE = /(?:\b(?:new|class|extends|implements|interface|type|import|export|const|let|var|function|enum|typeof|instanceof|as|from)\s+|[<.])$/
+const CODE_BEFORE = /(?:\b(?:new|class|extends|implements)[ \t]+|[<.])$/
 const CODE_AFTER = /^(?:\.[A-Za-z_$]|\(|<|\[)/
+const DECL_BEFORE = /\b(?:const|let|var|function|type|interface|enum)[ \t]+$/
+const DECL_AFTER = /^[ \t]*[=({<;]/
+const BRACE_BEFORE = /\b(?:import|export)\b[^\n{}]*\{[^\n{}]*$/
+const BRACE_AFTER = /^[ \t]*[,}]/
+
+/** True when a capitalized match sits in a code-shaped position on its own line. */
+function codeContext(head: string, tail: string): boolean {
+  if (CODE_BEFORE.test(head) || CODE_AFTER.test(tail)) return true
+  if (DECL_BEFORE.test(head) && DECL_AFTER.test(tail)) return true
+  return BRACE_BEFORE.test(head) && BRACE_AFTER.test(tail)
+}
 
 /** Replacement for a bare `deepseek` match, chosen from its case form and neighbouring characters. */
 function bare(match: string, before: string, after: string, tail: string, head: string, mode: Mode): string {
@@ -43,7 +54,7 @@ function bare(match: string, before: string, after: string, tail: string, head: 
   if (before === '-' || after === '-' || before === '/' || after === '/') {
     return form === 'lower' ? 'coder-harness' : mode === 'path' ? 'CoderHarness' : 'Coder-Harness'
   }
-  if (form === 'cap' && (CODE_BEFORE.test(head) || CODE_AFTER.test(tail))) return 'CoderHarness'
+  if (form === 'cap' && codeContext(head, tail)) return 'CoderHarness'
   if (form === 'lower') return 'coder-harness'
   return mode === 'path' ? 'CoderHarness' : 'Coder-Harness'
 }
@@ -76,6 +87,14 @@ function bump(counts: Record<string, number>, label: string, n = 1): void {
   counts[label] = (counts[label] ?? 0) + n
 }
 
+/** Masks leftover `deepseek-ai/<x>` tokens (for example model ids) so the residual audit reports them. */
+function maskOrgTokens(work: string, saved: string[]): string {
+  return work.replace(/(?<![@\w])deepseek-ai\/[^\s'"`)<>\]]*/gi, (m) => {
+    saved.push(m)
+    return `${PLACEHOLDER}${saved.length - 1}${PLACEHOLDER}`
+  })
+}
+
 function transform(text: string, protect: RegExp[], mode: Mode): { text: string; counts: Record<string, number> } {
   const counts: Record<string, number> = {}
   const saved: string[] = []
@@ -88,6 +107,7 @@ function transform(text: string, protect: RegExp[], mode: Mode): { text: string;
     })
   }
   for (const rule of TEXT_RULES) {
+    if (rule.label === 'DeepSeek Harness') work = maskOrgTokens(work, saved)
     work = work.replace(rule.re, (m, ...rest) => {
       bump(counts, rule.label)
       return rule.to(m, rest[rest.length - 2] as number, rest[rest.length - 1] as string)
