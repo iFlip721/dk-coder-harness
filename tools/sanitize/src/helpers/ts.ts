@@ -315,6 +315,19 @@ export function removeStringEntries(
 }
 
 const TEST_CALL = /^(?:it|test)(?:\.\w+)*(?:\(|$)/
+const SUITE_CALL = /^describe(?:\.\w+)*(?:\(|$)/
+
+/** Removes `describe(...)` statements whose callback no longer contains a test case; the runner fails an empty suite. */
+function removeEmptySuites(sf: SourceFile): void {
+  const hasCase = (node: Node): boolean =>
+    node.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
+  const suites = sf.getDescendantsOfKind(SyntaxKind.ExpressionStatement).filter((s) => {
+    const expr = s.getExpression()
+    return Node.isCallExpression(expr) && SUITE_CALL.test(expr.getExpression().getText())
+  })
+  // Descendants come in document order, so reversing removes inner suites before their parents are tested.
+  for (const stmt of suites.reverse()) if (!stmt.wasForgotten() && !hasCase(stmt)) stmt.remove()
+}
 
 /** Removes import specifiers (and then empty declarations) whose binding is not referenced elsewhere in the file. */
 function pruneUnusedImports(sf: SourceFile): void {
@@ -341,8 +354,8 @@ function pruneUnusedImports(sf: SourceFile): void {
 
 /**
  * Removes test cases (`it(...)`/`test(...)` statements, including `.each`/`.skip` forms) whose source text matches any
- * of `patterns`, across files matching `globs`, then removes imports the file no longer references. A file left with no
- * test case is deleted. `matched` is the number of removed test cases.
+ * of `patterns`, across files matching `globs`, then removes `describe` blocks left without a test case and imports the
+ * file no longer references. A file left with no test case is deleted. `matched` is the number of removed test cases.
  */
 export function removeTestCases(ctx: RepoContext, globs: string[], patterns: RegExp[]): RuleResult {
   const files = ctx.glob(globs).filter((f) => /\.(?:ts|tsx|mts|cts)$/.test(f) && !ctx.isSymlink(f))
@@ -369,7 +382,10 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
         stmt.remove()
         count++
       }
-      if (count > 0) pruneUnusedImports(sf)
+      if (count > 0) {
+        removeEmptySuites(sf)
+        pruneUnusedImports(sf)
+      }
       empty = count > 0 && !sf.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
       next = sf.getFullText()
       project.removeSourceFile(sf)

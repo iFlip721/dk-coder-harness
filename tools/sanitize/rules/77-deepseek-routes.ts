@@ -86,7 +86,6 @@ export const removeAccountRoute = defineRule({
         // The pinned DeepSeek endpoint placeholder went with the DeepSeek provider defaults.
         /Default to use DEEPSEEK_BASE_URL/,
       ]),
-      editCounted(ctx, `${MODELS}/tests/readiness.client.spec.ts`, [["\ndescribe('onboardingReadiness', () => {\n})\n", '']]),
       editExact(
         ctx,
         bilingual([
