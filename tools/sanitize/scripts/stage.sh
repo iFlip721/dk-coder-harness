@@ -12,7 +12,19 @@ out="$1"
 shift
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 
-rm -rf "$out"
+mkdir -p "$out"
+resolved="$(cd "$out" && pwd -P)"
+case "$resolved" in
+  "" | "/" | "$(cd "$HOME" && pwd -P)" | "$repo")
+    echo "refusing to delete $resolved" >&2
+    exit 2
+    ;;
+esac
+if [ "$out" = "." ] || [[ "$repo/" == "$resolved/"* ]]; then
+  echo "refusing to delete $resolved: it is or contains the repository" >&2
+  exit 2
+fi
+rm -rf "$resolved"
 mkdir -p "$out"
 git -C "$repo" archive HEAD | tar -x -C "$out"
 pnpm --dir "$repo/tools/sanitize" sanitize --root "$out" --report "$out.report.json" "$@"
