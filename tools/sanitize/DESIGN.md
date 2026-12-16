@@ -88,7 +88,7 @@ Builder's calls, made by Claude and open to correction:
 - C5. Each run builds a whole snapshot rather than merging incrementally (see [workflow](#workflow)).
 - C6. Upstream test suites that cannot run without DeepSeek are deleted rather than left failing, so the tree has no dead tests. The workflow gate is install + typecheck + build (G5) + Docker image build and smoke test (G7).
 - C7. Separate deliverables the Web image does not need are deleted: `python/` (Python SDK and runtime), `website/` (docs site), `apps/plugin-market-generator`, and the Python and exe CI material. Anything the Web build needs, directly or through workspace dependencies, stays, including `native/` if the sandbox needs it. Less surface means fewer renames and fewer upstream breakages.
-- C8. The container runs `cdh web --host 0.0.0.0 --port 3080` with the existing token authentication, and `--trusted-host` values come from an environment variable. No code changes; configuration only.
+- C8. The container runs `cdh web --port 3080` with the existing token authentication, and `--trusted-host` values come from an environment variable. No code changes; configuration only. The product refuses wildcard listen addresses (`0.0.0.0`, `::`) at startup, so the container binds its own interface address (the first `hostname -i` address, overridable through `CODER_HARNESS_HOST`); Docker port publishing forwards to that address.
 
 ## Removal inventory
 
@@ -133,6 +133,7 @@ tools/sanitize/
     60-remove-dead-tests-docs.ts
     80-rename-paths.ts
     85-rename-contents.ts
+    86-rename-display-brand.ts
     70-scope-web-only.ts
     75-docker-overlay.ts
     90-lockfile.ts
@@ -180,7 +181,7 @@ The runner executes phases in a fixed order, and rules within a phase in file th
    - `00-workflows`: delete `.github/workflows/**`. Also delete upstream-only GitHub metadata that references deleted workflows: `.github/actions/**`, `CODEOWNERS` entries, issue templates naming DeepSeek. The builder confirms the exact list.
    - `10-remove-telemetry`: delete packages `session/session-telemetry-otel`, `session/session-telemetry`, `telemetry/otel`, `telemetry/host-environment`, `host/product-telemetry-otel`, `client/product-analytics`, `boot/remote-config`, `identity/anonymous-user-id`, and `session/session-log-deepseek`. Remove their `cordis.patch.yml` rows: `base` rows `otel`, `session-telemetry-otel`, `session-log-deepseek`, `plugin-package-inventory-deepseek`; `web-app` rows `desktop-product-telemetry`, `product-analytics`; `sdk-minimal` row `session-log-deepseek`. Delete `docs/subsystems/{session,product}-telemetry*` and the telemetry comment block in `bundle/base/cordis.patch.yml`.
    - `20-remove-desktop`: delete `apps/desktop`, `apps/desktop-host`, `apps/desktop-publisher`, and `cua-helper` packaging and signing material that exists only for Desktop. Remove Desktop-only bundle rows (anything gated on `profileContext.name === 'desktop'`) and Desktop entries in `scripts/` gates and the root `package.json` scripts (`dev:desktop`, `start:desktop`, Makefile targets).
-   - `30-remove-deepseek-provider`: delete `llm/llm-deepseek`, `llm/llm-deepseek-account`, `llm/llm-deepseek-api-key`, `llm/deepseek-llm-api-extensions`, `llm/plugin-package-inventory-deepseek`, `account/deepseek-account`, `account/deepseek-auth`, `account/deepseek-chat-import`. Remove their rows, including `agent-default-model`'s `provider: deepseek-official` / `model: deepseek-flash` config. That row is kept with no default (C4), or removed if the plugin requires a value; the builder checks the plugin's schema.
+   - `30-remove-deepseek-provider`: delete `llm/llm-deepseek`, `llm/llm-deepseek-account`, `llm/llm-deepseek-api-key`, `llm/deepseek-llm-api-extensions`, `llm/plugin-package-inventory-deepseek`, `account/deepseek-account`, `account/deepseek-auth`, `account/deepseek-chat-import`. Remove their rows, including `agent-default-model`'s `provider: deepseek-official` / `model: deepseek-flash` config (C4). The builder checks the plugin's schema: optional fields are removed; required fields (the current schema) are set to empty strings and the row is kept. Removing the row left the `agentDefaultModel` service unprovided, so the session and model settings controllers never activated and the Web app could not create a Session. With empty strings a Session is created, and a turn without a model selection fails with the agent's "no provider/model" error.
    - `40-remove-deepseek-features`: delete `web/web-deepseek-api`, `web/web-search-deepseek`, `experimental/speech-to-text-deepseek`, `experimental/text-to-speech-deepseek`, the voice-input and read-aloud client UIs whose only cloud backends are those speech packages, and the `experimental/translator` DeepSeek provider (`src/deepseek.ts` and its registration). Remove settings UI that exists only for these: `client/ui-settings-account`, `client/ui-account-notifications`, and the DeepSeek sections of `ui-settings-models` and `ui-settings-web-search`.
 2. **detach**
    - `50-detach-consumers`: for every deleted package, drop it from every `package.json` dependency section, `tsconfig` reference and path, `pnpm-workspace.yaml` override, `scripts/*` policy list (`plugin-entry-existing-exports.ts`, `package-dependency-policy.ts`, `product-package-policy.ts`, `optional-bundles.spec.ts`, and others), `util/official-bundles` list, and cordis row. Then run tsEdit over the remaining consumers named in the inventory (`api/remotes`, `sdk/server`, `test-support/llm-replay`, the 11 product-analytics client callers, `command-feedback`'s anonymous-id import) to remove imports and usages. Also filter DeepSeek out of `llm-pi-ai`: drop the `'deepseek'` entry from `src/provider-data.generated.ts` and the DeepSeek branches in `llm-pi-ai` and `llm-retry` source, so DeepSeek cannot be selected as a provider (D2).
@@ -193,8 +194,9 @@ The runner executes phases in a fixed order, and rules within a phase in file th
    - `82-rename-command`: rename the `dsh` executable to `cdh`: the `bin` key in `apps/cli/package.json`, the root `package.json` script `dsh` (so `pnpm cdh ...` works), and other `bin` entries named `dsh` or `dsh-*` (for example `dsh-pack-vfs-image` becomes `cdh-pack-vfs-image`). Rewrite command invocations wherever they appear (docs, READMEs, scripts, Makefile, help and usage strings, error messages, locale files, cordis.yml comments). The rule matches `dsh` only as a command token: at the start of a command line or after `pnpm `, `npx `, `$ `, a backtick or a quote, and followed by a space and a subcommand or flag, or by the end of the token. It never matches `dsh-<package>`, `DSH_`, `.dsh/`, `@coder-harness/dsh-` or `dsh.client`. A second audit fails on any remaining command-style `dsh ` invocation.
 4. **rename-contents**
    - `85-rename-contents`: ordered textReplace across all text files except allowlisted paths and binary files.
+   - `86-rename-display-brand`: the `DSH` display brand (an abbreviation of "DeepSeek Harness") becomes `Coder-Harness` through exact, fail-loud edits of display strings only: the `apps/web/index.html` `<title>` and `apple-mobile-web-app-title`, the default title in `apps/web/vite.config.ts`, `brand.localBuild` in each `packages/client/locale` locale, and the test expectations that read them (the built-boot e2e and the sidebar snapshot). Identifiers C3 keeps (`dsh-` package prefix, `DSH_*`, `.dsh/`, `dsh.client`) are never matched.
 5. **finalize**
-   - `90-lockfile`: delete `pnpm-lock.yaml` entries for deleted importers by running `pnpm install --lockfile-only` in the workflow after the sanitizer. The rule only flags that this step is needed; the regeneration runs in the workflow because it needs pnpm and the network.
+   - `90-lockfile`: delete `pnpm-lock.yaml` entries for deleted importers by running `pnpm install --lockfile-only` after the sanitizer. The rule only flags that this step is needed; the regeneration needs pnpm and the network, so `scripts/stage.sh` runs it after a successful CLI run (and the workflow runs the same step). `scripts/gate.sh` and the Dockerfile do not refresh the lockfile: they install with `--frozen-lockfile`, which checks the staged lockfile.
    - `99-self-removal`: the sanitized tree never contains `tools/sanitize/`, `sync-upstream.yml` or `sanitize.yml`.
 
 ### Rename map
@@ -215,6 +217,7 @@ Applied in this order (longest and most specific first), case-preserving:
 | remaining `deepseek` | `coder-harness` in kebab contexts; `coderHarness` / `coder_harness` per surrounding identifier style |
 | remaining `DEEPSEEK` | `CODER_HARNESS` |
 | `深度求索` (Chinese name, in 12 files) | `Coder-Harness` |
+| `DSH` display brand (rule `86-rename-display-brand`, listed display strings only) | `Coder-Harness` |
 
 Identifier-safe replacement: inside an identifier, the replacement must stay a valid identifier, so `deepseekAccount` becomes `coderHarnessAccount` and `DeepSeekFileStore` becomes `CoderHarnessFileStore`. In kebab or prose contexts the hyphenated form is used. The rename rule classifies each match by its surrounding characters.
 
@@ -246,7 +249,7 @@ Multi-stage `Dockerfile`, Node 24 base (Debian slim, because native addons and t
 
 1. **build** stage: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm run build:artifacts` (or the narrower filter that builds `apps/cli` + `apps/web` and their dependencies; the builder measures both).
 2. **runtime** stage: copy the built workspace (`pnpm deploy --prod` for `apps/cli` if it produces a working tree, otherwise the pruned build output), run as a non-root user, `EXPOSE 3080`, `HEALTHCHECK` against the web server, and `ENTRYPOINT ["docker/entrypoint.sh"]`.
-3. `entrypoint.sh` runs `cdh web --host 0.0.0.0 --port ${PORT:-3080} --no-open`, adding one `--trusted-host` per comma-separated `CODER_HARNESS_TRUSTED_HOSTS` entry.
+3. `entrypoint.sh` runs `cdh web --host <addr> --port ${PORT:-3080} --no-open`, where `<addr>` is `CODER_HARNESS_HOST` or else the first `hostname -i` address (the product refuses wildcard binds, see C8). It adds one `--trusted-host` per comma-separated `CODER_HARNESS_TRUSTED_HOSTS` entry and `--public-url` when `CODER_HARNESS_PUBLIC_URL` is set. `entrypoint.sh healthcheck` is the `HEALTHCHECK` command: it probes the same bound address, because nothing listens on loopback, and accepts any HTTP response.
 4. Volumes: the harness home (`DSH_HOME`, holding sessions, settings and credentials) and a `/workspace` directory for user projects.
 
 The builder verifies how the product sandbox (Landlock on Linux) behaves in an unprivileged container, and documents any required `--security-opt` or capability in `compose.yaml`. Disabling the sandbox is not an acceptable fix.
