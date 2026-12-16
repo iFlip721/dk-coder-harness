@@ -1,0 +1,144 @@
+{
+  "name": "@coder-harness/dsh-plugin-manager",
+  "description": "Current-profile plugin and bundle management shared by dsh CLI, Web and agent tools",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/boot/plugin-manager"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./catalog": {
+      "types": "./lib/types/catalog.d.ts",
+      "default": "./lib/types/catalog.js"
+    },
+    "./grammar": {
+      "types": "./lib/types/grammar.d.ts",
+      "default": "./lib/types/grammar.js"
+    },
+    "./registry": {
+      "types": "./lib/types/registry.d.ts",
+      "default": "./lib/types/registry.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./operations": {
+      "types": "./lib/types/operations.d.ts",
+      "default": "./lib/types/operations.js"
+    },
+    "./tools": {
+      "types": "./lib/types/tools.d.ts",
+      "default": "./lib/types/tools.js"
+    },
+    "./tools/locale/*.json": "./locale/tools/*.json",
+    "./locale/*.json": "./locale/*.json",
+    "./diagnostic": {
+      "types": "./lib/types/diagnostic.d.ts",
+      "default": "./lib/types/diagnostic.js"
+    }
+  },
+  "files": [
+    "locale/*.json",
+    "locale/tools/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-atomic-write": "workspace:*",
+    "@coder-harness/dsh-official-bundles": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "execa": "^10.0.1",
+    "semver": "^7.8.5",
+    "yaml": "^2.9.0",
+    "zod": "4.6.6",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/dsh-plugin-detail": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "hosted-git-info": "^9.0.3"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-host-plugin-inventory": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-hmr": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-user-approval": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@coder-harness/dsh-hmr": {
+      "optional": true
+    },
+    "@coder-harness/dsh-user-approval": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "chokidar": "^4.0.3",
+    "@types/semver": "^7.8.0",
+    "@coder-harness/dsh-package-manifest": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-host-plugin-inventory": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-hmr": "workspace:*",
+    "@coder-harness/cordis-plugin-timer": "workspace:~",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-user-approval": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@types/hosted-git-info": "^3.0.5",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  }
+}

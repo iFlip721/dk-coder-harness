@@ -1,0 +1,67 @@
+{
+  "name": "@coder-harness/dsh-ssh-helper-runtime",
+  "description": "Private executable carrier for the POSIX SSH helper and managed workers",
+  "version": "0.3.0-rc.2",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-fs-ssh": "workspace:*",
+    "@coder-harness/dsh-subprocess-ssh": "workspace:*",
+    "@coder-harness/dsh-sandbox-ssh": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cosmokit": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-fs-sandbox": "workspace:*",
+    "@coder-harness/dsh-http-proxy": "workspace:*",
+    "@coder-harness/dsh-lazy-require": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-ptc-runtime": "workspace:*",
+    "@coder-harness/dsh-ptc-runtime-node": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-sandbox-local": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-sandbox-windows-acl": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*",
+    "@coder-harness/dsh-ssh": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-subprocess-local": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-util-crypto": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/dsh-win32-process": "workspace:*",
+    "@coder-harness/node-addon-system": "workspace:~",
+    "@coder-harness/schemastery": "workspace:~"
+  }
+}

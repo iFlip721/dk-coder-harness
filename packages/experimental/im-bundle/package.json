@@ -1,0 +1,83 @@
+{
+  "name": "@coder-harness/dsh-im-bundle",
+  "description": "Experimental IM automation: Feishu/Lark and QQ bots created from the plugin page, each with its own agent session",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/im-bundle"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop": "workspace:*",
+    "@coder-harness/dsh-agent-preset-registry": "workspace:*",
+    "@coder-harness/dsh-attachment-local": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*",
+    "@coder-harness/dsh-session-persistence-jsonl": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-storage": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "js-yaml": "^4.1.1"
+  },
+  "dependencies": {
+    "@coder-harness/cordis-plugin-http": "workspace:~",
+    "@coder-harness/cordis-plugin-im-core": "workspace:~",
+    "@coder-harness/cordis-plugin-im-markdown": "workspace:~",
+    "@coder-harness/cordis-plugin-im-adapter-lark": "workspace:~",
+    "@coder-harness/cordis-plugin-im-adapter-qq": "workspace:~",
+    "@coder-harness/dsh-client-ui-im-connector": "workspace:*",
+    "@coder-harness/dsh-im-connector": "workspace:*",
+    "@coder-harness/dsh-im-connector-lark": "workspace:*",
+    "@coder-harness/dsh-im-connector-qq": "workspace:*",
+    "@coder-harness/dsh-im": "workspace:*",
+    "@coder-harness/dsh-im-session-commands": "workspace:*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "icon": "./icon.svg"
+}

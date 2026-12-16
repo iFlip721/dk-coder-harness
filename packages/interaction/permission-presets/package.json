@@ -1,0 +1,88 @@
+{
+  "name": "@coder-harness/dsh-permission-presets",
+  "description": "User-facing permission presets (ctx.permissionPresets) for the Coder-Harness: one product-level Permissions select bundling the sandbox-mode and approval-policy knobs, written through to their own session events",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/interaction/permission-presets"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./client": {
+      "types": "./lib/types/client.d.ts",
+      "default": "./lib/types/client.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-shell": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-user-approval": "workspace:*",
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-shell": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-user-approval": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*"
+  }
+}

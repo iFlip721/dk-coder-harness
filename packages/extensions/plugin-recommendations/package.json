@@ -1,0 +1,87 @@
+{
+  "name": "@coder-harness/dsh-plugin-recommendations",
+  "description": "Official plugin suggestions with explicit user activation and persistent conversation decisions",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/extensions/plugin-recommendations"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./skills/*.md": "./skills/*.md"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/dsh-plugin-manager": "workspace:*",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-plugin-manager": "workspace:*",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-package-manifest": "workspace:*",
+    "@coder-harness/dsh-api-remote-access": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  },
+  "dependencies": {
+    "zod": "4.6.6",
+    "@coder-harness/dsh-client-ui-plugin-recommendations": "workspace:*",
+    "@coder-harness/dsh-action-cards": "workspace:*",
+    "@coder-harness/dsh-client-ui-action-cards": "workspace:*",
+    "@coder-harness/dsh-official-bundles": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "lib/index.js",
+    "skills/*.md",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "icon": "./icon.svg"
+}
