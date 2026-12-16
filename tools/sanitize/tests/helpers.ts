@@ -21,4 +21,5 @@ export const PI_AI_ALLOWED_ROWS: Record<string, string> = {
   'packages/llm/llm-pi-ai/src/catalog.ts':
     "  'deepseek': true,\n// thinkingFormat: deepseek\nbuiltinProviders().filter(provider => provider.id !== 'deepseek')\n",
   'packages/llm/llm-pi-ai/scripts/gen-provider-data.ts': "type T = Exclude<BuiltinProvider, 'deepseek'>\n",
+  'packages/llm/llm-pi-ai/tests/catalog.spec.ts': "const [m] = getBuiltinModels('deepseek')\n",
 }

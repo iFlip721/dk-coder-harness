@@ -3,7 +3,7 @@ import { deleteWorkspacePackages } from '../src/helpers/json.ts'
 import { removeCordisRows } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 
-/** Packages that send telemetry or identity data to DeepSeek endpoints, with the packages that feed them. */
+/** Packages that send telemetry or identity data to DeepSeek endpoints, with the packages that feed or configure them. */
 const TELEMETRY_PACKAGES = [
   'packages/session/session-telemetry-otel',
   'packages/session/session-telemetry',
@@ -14,6 +14,7 @@ const TELEMETRY_PACKAGES = [
   'packages/boot/remote-config',
   'packages/identity/anonymous-user-id',
   'packages/session/session-log-deepseek',
+  'packages/client/ui-settings-session-log',
 ]
 
 export const deleteTelemetryPackages = defineRule({
@@ -33,7 +34,7 @@ export const removeTelemetryRows = defineRule({
         id: ['otel', 'session-telemetry-otel', 'session-log-deepseek', 'plugin-package-inventory-deepseek'],
       }),
       removeCordisRows(ctx, 'packages/bundle/web-app/cordis.patch.yml', {
-        id: ['desktop-product-telemetry', 'product-analytics'],
+        id: ['desktop-product-telemetry', 'product-analytics', 'ui-settings-session-log'],
       }),
       removeCordisRows(ctx, 'packages/bundle/sdk-minimal/cordis.patch.yml', {
         id: ['session-log-deepseek'],
