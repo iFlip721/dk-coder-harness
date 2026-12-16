@@ -30,6 +30,34 @@ function upstream(): Record<string, string> {
     'packages/client/ui-sidebar/tests/__snapshots__/sidebar-snapshot.client.spec.tsx.snap':
       '  DSH Local Build\n  DSH Local Build\n  DSH 本地构建\n',
   }
+  spec['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx'] = Array.from(
+    { length: 6 },
+    () => "    expect(screen.getByText('DSH Local Build')).toBeTruthy()\n",
+  ).join('') + "    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')\n"
+  spec['packages/experimental/liveshare/src/client/locales.ts'] = Array.from({ length: 8 }, () => [
+    "  'viewer.picker.version': 'DSH',\n",
+    "  'dialog.hostUnavailable': 'Cannot reach the DSH Liveshare share service.',\n",
+    "  'dialog.ownerStateHeld': 'Another DSH process holds the share state.',\n",
+    "  'other.key': 'DSH stays outside the listed keys',\n",
+  ].join('')).join('')
+  spec['packages/experimental/liveshare/tests/share-relay-in-force.client.spec.tsx'] =
+    "const UNREACHABLE = 'Cannot reach the DSH Liveshare share service.'\n"
+  spec['packages/experimental/liveshare/tests/viewer-brand.client.spec.tsx'] = [
+    "  it('links home and states the owner and the owner DSH version', async () => {",
+    "    publish({ owner: 'a', dshVersion: '0.1.5-rc.2' })",
+    "    expect(link.textContent).toContain('DSH 0.1.5-rc.2')",
+    "    expect(link.getAttribute('title')).toBe('by a · DSH 0.1.5-rc.2 · relay r')",
+    "    expect(link.textContent).not.toContain('DSH')",
+    "    expect(link.textContent).toContain('DSH 0.1.5-rc.2')",
+    "    expect(link.textContent).toContain('DSH 0.1.5-rc.2')",
+    "    expect(link.getAttribute('title')).toContain('DSH 0.1.5-rc.2+9f2c4d1')",
+    '',
+  ].join('\n')
+  spec['packages/experimental/skill-badge/tests/skill-badge.spec.ts'] = "        .toMatchObject({ meta: { title: 'DSH' } })\n"
+  for (const lang of Object.keys(LOCALE_TEXT)) {
+    spec[`packages/experimental/skill-badge/locale/${lang}.json`] =
+      '{\n  "meta": {\n    "title": "DSH",\n    "description": "powered-by-DSH badge"\n  }\n}\n'
+  }
   for (const [lang, text] of Object.entries(LOCALE_TEXT)) {
     spec[`packages/client/locale/src/locales/${lang}.ts`] = `  'brand.localBuild': '${text}',\n  'other': '@coder-harness/dsh-base',\n`
   }
@@ -40,8 +68,8 @@ describe('rule 86: display brand', () => {
   it('renames the DSH display brand to Coder-Harness and keeps dsh identifiers', async () => {
     const root = makeTree(upstream())
     const result = await renameDisplayBrand.apply(RepoContext.load(root))
-    expect(result.changed).toHaveLength(14)
-    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8)
+    expect(result.changed).toHaveLength(14 + 13)
+    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8 + 6 + 24 + 1 + 6 + 1 + 8)
     const read = (p: string) => readFileSync(join(root, p), 'utf8')
     expect(read('apps/web/index.html')).toBe(
       '<head>\n    <meta name="apple-mobile-web-app-title" content="Coder-Harness" />\n    <title>Coder-Harness Local Build</title>\n</head>\n',
@@ -64,12 +92,40 @@ describe('rule 86: display brand', () => {
     expect(read('apps/web/tests/pwa-manifest.e2e.ts')).toBe(
       "expect(index).toContain('<meta name=\"apple-mobile-web-app-title\" content=\"Coder-Harness\" />')\n  expect(manifest).toEqual({\n    short_name: 'Coder-Harness',\n  })\n",
     )
+    expect(read('packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx')).toBe(
+      Array.from({ length: 6 }, () => "    expect(screen.getByText('Coder-Harness Local Build')).toBeTruthy()\n").join('')
+        + "    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')\n",
+    )
+    const liveshare = read('packages/experimental/liveshare/src/client/locales.ts')
+    expect(liveshare.split("'viewer.picker.version': 'Coder-Harness',").length - 1).toBe(8)
+    expect(liveshare).toContain("'dialog.hostUnavailable': 'Cannot reach the Coder-Harness Liveshare share service.',")
+    expect(liveshare).toContain("'dialog.ownerStateHeld': 'Another Coder-Harness process holds the share state.',")
+    expect(liveshare.split("'other.key': 'DSH stays outside the listed keys',").length - 1).toBe(8)
+    expect(read('packages/experimental/liveshare/tests/share-relay-in-force.client.spec.tsx')).toBe(
+      "const UNREACHABLE = 'Cannot reach the Coder-Harness Liveshare share service.'\n",
+    )
+    const brand = read('packages/experimental/liveshare/tests/viewer-brand.client.spec.tsx')
+    expect(brand).toContain("not.toContain('Coder-Harness')")
+    expect(brand).toContain("'by a · Coder-Harness 0.1.5-rc.2 · relay r'")
+    expect(brand).toContain("toContain('Coder-Harness 0.1.5-rc.2+9f2c4d1')")
+    expect(brand).toContain("dshVersion: '0.1.5-rc.2'")
+    expect(read('packages/experimental/skill-badge/locale/fr.json')).toBe(
+      '{\n  "meta": {\n    "title": "Coder-Harness",\n    "description": "powered-by-DSH badge"\n  }\n}\n',
+    )
+    expect(read('packages/experimental/skill-badge/tests/skill-badge.spec.ts')).toContain("title: 'Coder-Harness'")
     expect(Object.keys(BRAND_LOCALES).sort()).toEqual(Object.keys(LOCALE_TEXT).sort())
   })
 
   it('fails loud when the manifest short_name drifts', async () => {
     const spec = upstream()
     spec['apps/web/public/manifest.webmanifest'] = '{\n  "short_name": "CH"\n}\n'
+    const root = makeTree(spec)
+    await expect(async () => renameDisplayBrand.apply(RepoContext.load(root))).rejects.toMatchObject({ code: 'no-match' })
+  })
+
+  it('fails loud when a counted display string appears a different number of times', async () => {
+    const spec = upstream()
+    spec['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx'] = "expect(screen.getByText('DSH Local Build'))\n"
     const root = makeTree(spec)
     await expect(async () => renameDisplayBrand.apply(RepoContext.load(root))).rejects.toMatchObject({ code: 'no-match' })
   })
