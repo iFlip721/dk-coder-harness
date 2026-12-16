@@ -345,20 +345,37 @@ export const removeRemovedBehaviorCases = defineRule({
   id: 'leftovers/removed-behavior-cases',
   phase: 'detach',
   description: 'Remove test cases of the account sign-out stop reason and the route-based web search selection',
-  apply: (ctx) => mergeResults(...REMOVED_BEHAVIOR_CASES.map(([file, pattern, count]) => removeCountedTestCases(ctx, file, [pattern], count))),
+  apply: (ctx) =>
+    mergeResults(
+      ...REMOVED_BEHAVIOR_CASES.map(([file, pattern, count]) => removeCountedTestCases(ctx, file, [pattern], count)),
+      // The DeepSeek onboarding step left ui-settings-models; only the welcome notice remains.
+      editExact(ctx, [
+        { file: 'packages/client/ui-settings-general/tests/shell.client.spec.ts', from: "  { id: 'deepseek-official', order: 0 },\n", to: '' },
+        { file: 'packages/client/ui-settings-general/tests/shell.client.spec.ts', from: 'in coordinator order; both come from ui-settings-models.', to: 'in coordinator order; it comes from ui-settings-models.' },
+      ]),
+    ),
 })
 
 /**
  * Test fixtures whose meaning the rename would change: the workspace picker's fuzzy hit for the query `DSH` is the
  * name `deepseek-harness` (D…S…H), and its renamed form `coder-harness` holds no such subsequence. The fixture becomes a
- * name that keeps a fuzzy, non-prefix, non-substring match.
+ * name that keeps a fuzzy, non-prefix, non-substring match. Likewise for the running-status and usage-panel specs below.
  */
 export const keepRenameSensitiveFixtures = defineRule({
   id: 'leftovers/rename-sensitive-fixtures',
   phase: 'detach',
   description: 'Replace test fixture names whose renamed form would no longer exercise the behavior under test',
   apply: (ctx) =>
-    editCounted(ctx, 'packages/client/ui-workspace/tests/workspace-picker.client.spec.tsx', [["'deepseek-harness'", "'design-shell'", 2]]),
+    mergeResults(
+      editCounted(ctx, 'packages/client/ui-workspace/tests/workspace-picker.client.spec.tsx', [["'deepseek-harness'", "'design-shell'", 2]]),
+      // The Chinese status brand 深度求索 becomes `Coder-Harness`, whose hyphen the negative-duration check would match.
+      editCounted(ctx, 'packages/client/ui-chat/tests/running-status.client.spec.tsx', [[".not.toContain('-')", '.not.toMatch(/-\\d/)', 2]]),
+      // The usage row joins provider and model with `/`; `modeldeepseek` would rename as one identifier.
+      editCounted(ctx, 'packages/client/ui-chat/tests/turn-usage-panel.client.spec.tsx', [
+        ["{ provider: 'deepseek', model: 'deepseek-chat' }", "{ provider: 'openai', model: 'gpt-4o' }"],
+        ["'Provider / modeldeepseek/deepseek-chat'", "'Provider / modelopenai/gpt-4o'"],
+      ]),
+    ),
 })
 
 export const removeUpstreamCitation = defineRule({

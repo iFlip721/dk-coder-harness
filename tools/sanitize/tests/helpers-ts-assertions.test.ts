@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RepoContext } from '../src/context.ts'
-import { appendCallArgument, removeCountedTestCases, removeStatementsUsing } from '../src/helpers/ts.ts'
+import { appendCallArgument, removeCountedTestCases, removeStatementsUsing, removeTestCases } from '../src/helpers/ts.ts'
 import { makeTree } from './helpers.ts'
 
 const read = (ctx: RepoContext, file: string) => readFileSync(join(ctx.root, file), 'utf8')
@@ -166,5 +166,22 @@ describe('suite pruning', () => {
     const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src }))
     removeStatementsUsing(ctx, ['a.spec.ts'], ['track'])
     expect(read(ctx, 'a.spec.ts')).toContain('describe.mockRestore()')
+  })
+})
+
+describe('removeTestCases helper pruning', () => {
+  it('removes top-level helpers only the removed cases used, transitively, and keeps never-used ones', () => {
+    const src = [
+      "const RESPONSE = 'x'",
+      'const unused = 1',
+      'function server() { return RESPONSE }',
+      'function kept() { return 2 }',
+      "it('drops', () => { server() /* DEEPSEEK */ })",
+      "it('keeps', () => { kept() })",
+      '',
+    ].join('\n')
+    const ctx = RepoContext.load(makeTree({ 'a.spec.ts': src }))
+    removeTestCases(ctx, ['a.spec.ts'], [/DEEPSEEK/])
+    expect(read(ctx, 'a.spec.ts')).toBe("const unused = 1\n\nfunction kept() { return 2 }\n\nit('keeps', () => { kept() })\n")
   })
 })
