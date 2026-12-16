@@ -61,6 +61,6 @@ export function renderMarkdown(report: RunReport): string {
 /** Writes `jsonPath` (with timings) and the sibling Markdown file `<jsonPath minus .json>.md`. */
 export function writeReport(report: RunReport, jsonPath: string): void {
   mkdirSync(dirname(jsonPath), { recursive: true })
-  writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`)
+  writeFileSync(jsonPath, `${JSON.stringify(report, (_key, value: unknown) => (value instanceof RegExp ? value.source : value), 2)}\n`)
   writeFileSync(`${jsonPath.replace(/\.json$/, '')}.md`, renderMarkdown(report))
 }

@@ -40,7 +40,7 @@ async function main(): Promise<void> {
       only: values.only?.split(',').filter(Boolean),
     })
     report.rules = run.rules
-    if (values.until === undefined) {
+    if (values.until === undefined && values.only === undefined) {
       report.audit = runAudits(ctx, allowlist)
       if (!report.audit.ok) {
         throw new SanitizeError(
@@ -54,7 +54,13 @@ async function main(): Promise<void> {
       if (error.partialRecords) report.rules = error.partialRecords
       report.error = { code: error.code, message: error.message, ...(error.ruleId ? { ruleId: error.ruleId } : {}) }
     }
-    if (values.report) writeReport(report, values.report)
+    if (values.report) {
+      try {
+        writeReport(report, values.report)
+      } catch (writeError) {
+        console.error(`could not write report: ${(writeError as Error).message}`)
+      }
+    }
     throw error
   }
   if (values.report) writeReport(report, values.report)

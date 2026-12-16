@@ -28,6 +28,19 @@ describe('runAudits', () => {
     expect(r).toEqual({ hits: [], staleAllow: [], ok: true })
   })
 
+  it('reports path and symlink-target names with line 0', () => {
+    const r = audit({ 'deepseek-x/a.txt': 'ok', 'l.txt': { link: 'deepseek-x/a.txt' } })
+    expect(r.hits).toEqual([
+      { path: 'deepseek-x/a.txt', line: 0, text: 'deepseek-x/a.txt', kind: 'name' },
+      { path: 'l.txt', line: 0, text: 'l.txt -> deepseek-x/a.txt', kind: 'name' },
+    ])
+  })
+
+  it('path hits are allowable by path glob', () => {
+    const allow = [{ path: 'keep/**', pattern: /deepseek/, reason: 'r' }]
+    expect(audit({ 'keep/deepseek.txt': 'ok' }, allow).ok).toBe(true)
+  })
+
   it('allowlisted hit passes', () => {
     const allow = [{ path: 'LICENSE', pattern: /Copyright/, reason: 'r' }]
     const r = audit({ LICENSE: 'Copyright (c) 2026 DeepSeek\n' }, allow)
@@ -65,7 +78,6 @@ describe('runAudits', () => {
   it('shipped allowlist is satisfied by its own rows', () => {
     const r = audit({
       LICENSE: 'Copyright (c) 2026 DeepSeek\n',
-      'THIRD_PARTY_NOTICES.md': 'Derived from DeepSeek Harness\n',
       'packages/x/package.json': '{"@deepseek-ai/libreoffice-kit":"1"}\n',
       'pnpm-lock.yaml': "'@deepseek-ai/libreoffice-kit-linux-x64@1': {}\n",
     }, allowlist)
@@ -78,6 +90,16 @@ describe('audit report', () => {
     const audit_ = audit({ 'src/a.ts': 'x\nDeepSeek\n' })
     const md = renderMarkdown({ rules: [], audit: audit_ })
     expect(md).toContain('- src/a.ts:2 (name)')
+  })
+
+  it('serializes stale patterns as source strings in JSON', async () => {
+    const { writeReport } = await import('../src/report.ts')
+    const { readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const a = audit({ 'a.txt': 'x' }, [{ path: 'q', pattern: /abc/i, reason: 'r' }])
+    const out = join(makeTree({}), 'r.json')
+    writeReport({ rules: [], audit: a }, out)
+    expect(JSON.parse(readFileSync(out, 'utf8')).audit.staleAllow[0].pattern).toBe('abc')
   })
 
   it('caps the Markdown listing at 200 hits', () => {

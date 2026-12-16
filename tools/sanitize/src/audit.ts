@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import picomatch from 'picomatch'
 import type { RepoContext } from './context.ts'
@@ -15,7 +15,7 @@ export interface AllowEntry {
 
 export interface Hit {
   path: string
-  /** 1-based; 0 for binary hits. */
+  /** 1-based; 0 for binary, path and symlink-target hits. */
   line: number
   text: string
   kind: 'name' | 'url' | 'command' | 'binary'
@@ -33,7 +33,7 @@ const URL_HOST = /https?:\/\/[^\s'"`)]*(deepseek|deepseeksvc|coder-harness\.com)
 const TEXT_PROBE_BYTES = 8192
 
 /**
- * Scans every non-symlink file for residual product names, vendor URL hosts, leftover `dsh`
+ * Scans every path and symlink target for the product name, and every non-symlink file for residual product names, vendor URL hosts, leftover `dsh`
  * command invocations and binary files containing `deepseek` (case-insensitive ASCII).
  * Symlinks are skipped; their content is audited through the target.
  *
@@ -62,7 +62,12 @@ export function runAudits(ctx: RepoContext, allow: AllowEntry[]): AuditResult {
   }
 
   for (const path of ctx.files()) {
-    if (ctx.isSymlink(path)) continue
+    if (NAME.test(path)) report({ path, line: 0, text: path, kind: 'name' })
+    if (ctx.isSymlink(path)) {
+      const target = readlinkSync(join(ctx.root, path))
+      if (NAME.test(target)) report({ path, line: 0, text: `${path} -> ${target}`, kind: 'name' })
+      continue
+    }
     const buf = readFileSync(join(ctx.root, path))
     if (buf.subarray(0, TEXT_PROBE_BYTES).includes(0)) {
       if (buf.toString('latin1').toLowerCase().includes('deepseek')) {
