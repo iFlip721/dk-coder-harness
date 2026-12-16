@@ -121,4 +121,33 @@ describe('removeImportsOf', () => {
     expect(result.matched).toBe(0)
     expect(result.notes?.join('\n')).toContain('a.ts')
   })
+
+  const IMP = `import { track } from '@x/analytics'\n`
+
+  it('removes an unbraced sole if branch by removing the whole if', () => {
+    expect(run(`${IMP}if (x) track()\nkeep()\n`).out).toBe('keep()\n')
+  })
+
+  it('leaves unbraced else, loop and labeled bodies valid', () => {
+    for (const body of [
+      `if (x) keep()\nelse track()\n`,
+      `if (x) track()\nelse keep()\n`,
+      `for (;;) track()\n`,
+      `while (x) track()\n`,
+      `lbl: track()\n`,
+    ]) {
+      const { out } = run(`${IMP}${body}`)
+      expect(out).toBe(body)
+    }
+  })
+
+  it('removes matching calls only where the output stays valid', () => {
+    const { out } = run(`for (;;) a.productAnalytics()\nkeep()\n`, { removeCallsMatching: [/productAnalytics/] })
+    expect(out).toBe(`for (;;) a.productAnalytics()\nkeep()\n`)
+  })
+
+  it('removes only the offending declarator of a multi-declarator statement', () => {
+    const { out } = run(`${IMP}const a = track, b = 2\nuse(a)\nuse(b)\n`)
+    expect(out).toBe(`const b = 2\nuse(b)\n`)
+  })
 })
