@@ -171,8 +171,10 @@ const COMMAND = new RegExp(
     /(?<=^[ \t]*(?:[$>] )?)dsh(?=[ \t]+(?:-|[a-z])|[ \t]*$)/.source,
     // After `$ `, `pnpm ` or `npx `.
     /(?<=\$ |\bpnpm (?:run |exec )?|\bnpx )dsh(?=[ \t]+\S|[`'"]|\s|$|[,;:)]|\.(?:\s|$))/.source,
-    // After a backtick or quote: arguments or a `dsh: ` diagnostic prefix follow.
-    /(?<=[`'"])dsh(?=[ \t]+[-\w]|:[ \t])/.source,
+    // After a backtick or quote: arguments (or a `<placeholder>`) or a `dsh: ` diagnostic prefix follow.
+    /(?<=[`'"])dsh(?=[ \t]+[-\w<]|:[ \t])/.source,
+    // After an environment assignment such as `KEY=value dsh`.
+    /(?<=\b[A-Z_][A-Z0-9_]*=\S*[ \t]+)dsh(?![\w@/.-])/.source,
     // Backtick-quoted inline code.
     /(?<=`)dsh(?=`)/.source,
     // Anywhere else, when a flag or one of the launcher's subcommands follows.
@@ -184,7 +186,8 @@ const COMMAND = new RegExp(
 /**
  * Rewrites the `dsh` executable to `cdh` where it is a command token: at the start of a line when a
  * subcommand or flag (or nothing) follows; after `pnpm `, `npx ` or `$ `; after a backtick or
- * quote when arguments or a `dsh: ` diagnostic prefix follow; as backtick-quoted inline code; and
+ * quote when arguments or a `dsh: ` diagnostic prefix follow; after an environment assignment
+ * (`KEY=value dsh`); as backtick-quoted inline code; and
  * anywhere a flag or a launcher subcommand (`web`, `headless`, `tui`, `plugin`, `rescue`, `sdk`, `acp`)
  * follows. A quoted bare `'dsh'`/`"dsh"`, a line-initial `dsh:` key and other code operands are
  * identifiers (the package-manifest field and profile namespace) and are left alone, as are

@@ -27,11 +27,6 @@ const PI_AI_LITERALS: Array<{ path: string; pattern: RegExp; reason: string }> =
     pattern: /provider\.id !== 'deepseek'|Exclude<BuiltinProvider, \\?'deepseek\\?'>/,
     reason: 'pi-ai built-in provider id, excluded so DeepSeek cannot be selected (D2)',
   },
-  {
-    path: `${PI_AI}/tests/*.ts`,
-    pattern: /getBuiltinModels\('deepseek'\)|thinkingFormat: 'deepseek'/,
-    reason: 'pi-ai built-in catalog provider and thinkingFormat values that the adapter tests read as fixture data; the pi-ai types accept no other spelling',
-  },
 ]
 
 /** Residual-name exceptions from DESIGN.md "Allowlist"; each must match at least once. */

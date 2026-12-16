@@ -5,6 +5,13 @@ import { RepoContext, SanitizeError } from '../src/context.ts'
 import { makeTree } from './helpers.ts'
 
 describe('RepoContext', () => {
+  it('records every file a delete removes, and nothing a move relocates', () => {
+    const ctx = RepoContext.load(makeTree({ 'a/b.txt': '', 'a/c/d.txt': '', 'e.txt': '', 'f.txt': '' }))
+    ctx.delete('a')
+    ctx.move('e.txt', 'g.txt')
+    expect(['a/b.txt', 'a/c/d.txt', 'a', 'e.txt', 'f.txt'].map((p) => ctx.wasDeleted(p))).toEqual([true, true, false, false, false])
+  })
+
   it('files() is sorted and excludes .git', () => {
     const ctx = RepoContext.load(makeTree({ 'b.txt': '', 'a/c.txt': '', '.git/HEAD': '' }))
     expect(ctx.files()).toEqual(['a/c.txt', 'b.txt'])

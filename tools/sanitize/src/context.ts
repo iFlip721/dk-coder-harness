@@ -5,6 +5,7 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
   readSync,
   renameSync,
   rmSync,
@@ -58,6 +59,8 @@ export class RepoContext {
   /** Workspace packages removed during this run; filled by deleteWorkspacePackages, read by rule 50. */
   readonly deleted: { names: Set<string>; dirs: Set<string> } = { names: new Set(), dirs: new Set() }
   private index: Set<string>
+  /** Indexed paths that `delete` removed during this run; a `move` does not count. */
+  private readonly removed = new Set<string>()
 
   private constructor(readonly root: string, files: string[]) {
     this.index = new Set(files)
@@ -123,7 +126,19 @@ export class RepoContext {
   /** Removes a file, symlink or directory (recursively) and updates the index. */
   delete(p: string): void {
     rmSync(join(this.root, p), { recursive: true, force: true })
+    const prefix = `${p}/`
+    for (const f of this.index) if (f === p || f.startsWith(prefix)) this.removed.add(f)
     this.removeFromIndex(p)
+  }
+
+  /** Whether `delete` removed the file or symlink `p` during this run. */
+  wasDeleted(p: string): boolean {
+    return this.removed.has(p)
+  }
+
+  /** The target a symlink stores, as written (often relative to the link's directory). */
+  linkTarget(p: string): string {
+    return readlinkSync(join(this.root, p))
   }
 
   /** Moves a file, symlink or directory; throws `SanitizeError('collision')` if `to` exists. */
