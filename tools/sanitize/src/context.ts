@@ -12,6 +12,7 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import picomatch from 'picomatch'
+import type { RuleRecord } from './report.ts'
 
 export type SanitizeErrorCode = 'collision' | 'no-match' | 'audit' | 'binary' | 'parse' | 'usage'
 
@@ -19,6 +20,8 @@ export type SanitizeErrorCode = 'collision' | 'no-match' | 'audit' | 'binary' | 
 export class SanitizeError extends Error {
   readonly code: SanitizeErrorCode
   readonly ruleId?: string
+  /** Records of the rules that completed before a runner failure, attached by `runRules`. */
+  partialRecords?: RuleRecord[]
 
   constructor(code: SanitizeErrorCode, message: string, ruleId?: string) {
     super(message)
