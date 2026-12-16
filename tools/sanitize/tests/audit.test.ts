@@ -71,6 +71,11 @@ describe('runAudits', () => {
     expect(r.hits).toEqual([{ path: 'README.md', line: 2, text: '$ dsh web', kind: 'command' }])
   })
 
+  it('env-prefixed dsh invocation is a command hit', () => {
+    const r = audit({ 'notes.md': 'a one-shot `KEY=… dsh` overrides it\n' })
+    expect(r.hits).toEqual([{ path: 'notes.md', line: 1, text: 'a one-shot `KEY=… dsh` overrides it', kind: 'command' }])
+  })
+
   it('handles CRLF lines', () => {
     expect(audit({ 'a.txt': 'x\r\nDeepSeek\r\n' }).hits[0]).toMatchObject({ line: 2, text: 'DeepSeek' })
   })
