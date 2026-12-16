@@ -70,6 +70,7 @@ import { vendorUrlRule } from './78-vendor-urls.ts'
 import { renamePathsRule } from './80-rename-paths.ts'
 import { renameCommandRule } from './82-rename-command.ts'
 import { renameContentsRule } from './85-rename-contents.ts'
+import { renameDisplayBrand } from './86-rename-display-brand.ts'
 
 /** All sanitizer rules, in declaration order. */
 export const rules: Rule[] = [
@@ -139,4 +140,5 @@ export const rules: Rule[] = [
   renamePathsRule,
   renameCommandRule,
   renameContentsRule,
+  renameDisplayBrand,
 ]

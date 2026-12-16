@@ -47,6 +47,6 @@ VOLUME ["/home/coder/.dsh", "/workspace"]
 EXPOSE 3080
 # The listener binds the container interface address, not loopback; the entry point probes the
 # same address it binds, and any HTTP response counts as healthy.
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --start-interval=5s --retries=3 \
   CMD ["/app/docker/entrypoint.sh", "healthcheck"]
 ENTRYPOINT ["/app/docker/entrypoint.sh"]
