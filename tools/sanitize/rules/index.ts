@@ -7,7 +7,10 @@ import {
   deleteFeaturePackages,
   dropDeepSeekSpeechOrder,
   removeFeatureRows,
-  removeFeatureUi,
+  removeLocaleLinks,
+  removeTranslatorProvider,
+  removeUiImports,
+  removeVoiceGuideLink,
 } from './40-remove-deepseek-features.ts'
 import { scopeWebOnly } from './70-scope-web-only.ts'
 
@@ -25,6 +28,9 @@ export const rules: Rule[] = [
   deleteFeaturePackages,
   removeFeatureRows,
   dropDeepSeekSpeechOrder,
-  removeFeatureUi,
+  removeUiImports,
+  removeTranslatorProvider,
+  removeLocaleLinks,
+  removeVoiceGuideLink,
   scopeWebOnly,
 ]

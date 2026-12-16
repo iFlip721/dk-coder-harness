@@ -7,7 +7,10 @@ import {
   deleteFeaturePackages,
   dropDeepSeekSpeechOrder,
   removeFeatureRows,
-  removeFeatureUi,
+  removeLocaleLinks,
+  removeTranslatorProvider,
+  removeUiImports,
+  removeVoiceGuideLink,
 } from '../rules/40-remove-deepseek-features.ts'
 import { makeTree } from './helpers.ts'
 
@@ -93,6 +96,19 @@ describe('provider rules', () => {
   })
 })
 
+describe('default model schema classification', () => {
+  it('fails loud when the schema form is not recognized', async () => {
+    const root = makeTree({
+      'packages/core/agent-default-model/src/index.ts': 'static Config = z.object({ provider: z.custom(), model: z.custom() })\n',
+      'packages/bundle/base/cordis.patch.yml': '- id: agent-default-model\n',
+    })
+    await expect(Promise.resolve().then(() => defaultModel.apply(RepoContext.load(root)))).rejects.toMatchObject({
+      code: 'parse',
+      ruleId: 'provider/default-model',
+    })
+  })
+})
+
 describe('feature rules', () => {
   it('deletes the seven feature packages and keeps voice input', async () => {
     const ctx = RepoContext.load(makeTree({ ...packageFiles([...FEATURES, 'experimental/client-ui-voice-input']) }))
@@ -124,30 +140,41 @@ describe('feature rules', () => {
     )
   })
 
-  it('removes deleted imports, the translator provider and locale links', async () => {
+  it('removes imports of deleted packages and keeps others', async () => {
+    const root = makeTree({
+      'packages/client/ui-settings-models/src/client/Card.ts':
+        "import { a } from '@deepseek-ai/dsh-client-ui-settings-account/client'\nimport { b } from '@deepseek-ai/dsh-other'\nexport const c = b\nexport const d = a\n",
+    })
+    const ctx = RepoContext.load(root)
+    expect((await removeUiImports.apply(ctx)).matched).toBe(1)
+    const text = readFileSync(join(root, 'packages/client/ui-settings-models/src/client/Card.ts'), 'utf8')
+    expect(text).not.toContain('settings-account')
+    expect(text).toContain('dsh-other')
+  })
+
+  it('deletes the translator provider and its import', async () => {
     const root = makeTree({
       'packages/experimental/translator/src/deepseek.ts': 'export const x = 1\n',
       'packages/experimental/translator/src/index.ts':
         "import { x } from './deepseek.ts'\nexport function f() { return 1 }\nexport const y = x\n",
-      'packages/client/ui-settings-models/src/client/Card.ts':
-        "import { a } from '@deepseek-ai/dsh-client-ui-settings-account/client'\nimport { b } from '@deepseek-ai/dsh-other'\nexport const c = b\nexport const d = a\n",
+    })
+    const ctx = RepoContext.load(root)
+    expect((await removeTranslatorProvider.apply(ctx)).matched).toBe(2)
+    expect(ctx.exists('packages/experimental/translator/src/deepseek.ts')).toBe(false)
+    expect(readFileSync(join(root, 'packages/experimental/translator/src/index.ts'), 'utf8')).not.toContain('deepseek')
+  })
+
+  it('deletes locale keys with DeepSeek URLs in all three packages', async () => {
+    const root = makeTree({
       'packages/client/ui-settings-models/src/client/locales.ts':
         "export const en = {\n  keep: 'k',\n  deepSeekBaseUrl: 'https://api.deepseek.com/anthropic (x)',\n}\n",
       'packages/client/ui-settings-web-search/src/client/locales.ts':
         "type K =\n  | 'a' | 'searchGuide' | 'searchGuideUrl'\nexport const en = {\n  searchGuideUrl: 'https://api-docs.deepseek.com/guides/search',\n}\n",
       'packages/experimental/client-ui-voice-input/src/client/locales.ts':
         "export const en = {\n  'cloudGuideUrl': 'https://api-docs.deepseek.com/guides/asr',\n  'cloudGuide': 'g',\n}\n",
-      'packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx':
-        "const a = (\n  <p>\n    <a className={css.link} href={props.t('cloudGuideUrl')} rel=\"x\">{props.t('cloudGuide')}</a>\n  </p>\n)\n",
     })
-    const ctx = RepoContext.load(root)
-    const result = await removeFeatureUi.apply(ctx)
-    expect(result.matched).toBe(1 + 1 + 1 + 3 + 1 + 1)
-    expect(ctx.exists('packages/experimental/translator/src/deepseek.ts')).toBe(false)
+    expect((await removeLocaleLinks.apply(RepoContext.load(root))).matched).toBe(4)
     const read = (p: string) => readFileSync(join(root, p), 'utf8')
-    expect(read('packages/experimental/translator/src/index.ts')).not.toContain('deepseek')
-    expect(read('packages/client/ui-settings-models/src/client/Card.ts')).not.toContain('settings-account')
-    expect(read('packages/client/ui-settings-models/src/client/Card.ts')).toContain('dsh-other')
     expect(read('packages/client/ui-settings-models/src/client/locales.ts')).toBe("export const en = {\n  keep: 'k',\n}\n")
     expect(read('packages/client/ui-settings-web-search/src/client/locales.ts')).toBe(
       "type K =\n  | 'a' | 'searchGuide'\nexport const en = {\n}\n",
@@ -155,6 +182,16 @@ describe('feature rules', () => {
     expect(read('packages/experimental/client-ui-voice-input/src/client/locales.ts')).toBe(
       "export const en = {\n  'cloudGuide': 'g',\n}\n",
     )
-    expect(read('packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx')).not.toContain('cloudGuideUrl')
+  })
+
+  it('removes the voice input cloud guide link line', async () => {
+    const root = makeTree({
+      'packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx':
+        "const a = (\n  <p>\n    <a className={css.link} href={props.t('cloudGuideUrl')} rel=\"x\">{props.t('cloudGuide')}</a>\n  </p>\n)\n",
+    })
+    expect((await removeVoiceGuideLink.apply(RepoContext.load(root))).matched).toBe(1)
+    expect(readFileSync(join(root, 'packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx'), 'utf8')).not.toContain(
+      'cloudGuideUrl',
+    )
   })
 })
