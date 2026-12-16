@@ -16,7 +16,7 @@ export function editYaml(ctx: RepoContext, file: string, fn: (doc: Document.Pars
   const doc = parseYaml(ctx.read(file))
   const matched = fn(doc)
   if (matched === 0) return { changed: [], matched: 0 }
-  ctx.write(file, doc.toString())
+  ctx.write(file, doc.toString({ lineWidth: 0 }))
   return { changed: [file], matched }
 }
 
@@ -90,6 +90,14 @@ export function removeCordisRows(ctx: RepoContext, file: string, match: RowMatch
 
 /** Removes the list item whose value spans `[start, end)`, the comment block above it and blank lines below it. */
 function cutRow(text: string, start: number, end: number): string {
+  return cutLines(text, start, end, true)
+}
+
+/**
+ * Removes the whole lines spanning `[start, end)` and the comment lines directly above them.
+ * With `dropBlanks`, blank lines below are removed too. A removed last line keeps the file's final-newline state and line endings.
+ */
+export function cutLines(text: string, start: number, end: number, dropBlanks: boolean): string {
   const lines = text.split('\n')
   const offsets: number[] = []
   let pos = 0
@@ -106,13 +114,18 @@ function cutRow(text: string, start: number, end: number): string {
   const last = lineOf(Math.max(start, end - 1))
   while (first > 0 && lines[first - 1]!.trim().startsWith('#')) first--
   let after = last + 1
-  while (after < lines.length && lines[after]!.trim() === '') after++
-  if (after >= lines.length) {
+  if (dropBlanks) while (after < lines.length && lines[after]!.trim() === '') after++
+  if (after >= lines.length - 1 && lines[lines.length - 1] === '' && !dropBlanks) {
+    after = lines.length - 1
+  }
+  if (after >= lines.length || (dropBlanks && after >= lines.length - 1 && lines[after] === '')) {
     // Nothing follows: drop the blank lines before the row instead.
-    while (first > 0 && lines[first - 1]!.trim() === '') first--
-    after = lines.length
+    if (dropBlanks) while (first > 0 && lines[first - 1]!.trim() === '') first--
     const kept = lines.slice(0, first)
-    return kept.length ? `${kept.join('\n')}\n` : ''
+    if (kept.length === 0) return ''
+    const endsWithNewline = text.endsWith('\n')
+    const joined = kept.join('\n')
+    return endsWithNewline ? `${joined}\n` : joined.replace(/\r$/, '')
   }
   return [...lines.slice(0, first), ...lines.slice(after)].join('\n')
 }

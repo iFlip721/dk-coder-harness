@@ -4,8 +4,9 @@ import type { ParseError } from 'jsonc-parser'
 import type { RepoContext } from '../context.ts'
 import { SanitizeError } from '../context.ts'
 import type { RuleResult } from '../rule.ts'
-import { editYaml } from './yaml.ts'
-import { isMap } from 'yaml'
+import { cutLines, editYaml, parseYaml } from './yaml.ts'
+import { isMap, isScalar } from 'yaml'
+import type { Node } from 'yaml'
 import { deletePaths } from './paths.ts'
 
 const DEP_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'peerDependenciesMeta']
@@ -47,7 +48,7 @@ export function removeDependency(ctx: RepoContext, names: string[]): RuleResult 
     for (const section of DEP_SECTIONS) {
       const entries = doc?.[section]
       if (!entries || typeof entries !== 'object') continue
-      const hits = names.filter((name) => name in entries)
+      const hits = names.filter((name) => Object.hasOwn(entries, name))
       if (hits.length === 0) continue
       count += hits.length
       // A section left empty is removed instead of leaving `{}` with odd whitespace.
@@ -61,19 +62,43 @@ export function removeDependency(ctx: RepoContext, names: string[]): RuleResult 
     }
   }
   if (ctx.exists('pnpm-workspace.yaml')) {
-    const r = editYaml(ctx, 'pnpm-workspace.yaml', (doc) => {
-      const overrides = doc.get('overrides', true)
-      if (!isMap(overrides)) return 0
-      let n = 0
-      for (const name of names) if (overrides.delete(name)) n++
-      return n
-    })
+    const r = removeOverrides(ctx, 'pnpm-workspace.yaml', names)
     if (r.matched) {
       changed.push(...r.changed)
       matched += r.matched
     }
   }
   return { changed: changed.sort(), matched }
+}
+
+/** Removes `overrides` keys by splicing source lines, leaving every other line byte-identical. */
+function removeOverrides(ctx: RepoContext, file: string, names: string[]): RuleResult {
+  const text = ctx.read(file)
+  const doc = parseYaml(text)
+  const overrides = doc.get('overrides', true)
+  if (!isMap(overrides)) return { changed: [], matched: 0 }
+  const hits = overrides.items.filter((p) => isScalar(p.key) && names.includes(String(p.key.value)))
+  if (hits.length === 0) return { changed: [], matched: 0 }
+  if (overrides.flow) {
+    return editYaml(ctx, file, () => {
+      for (const p of hits) overrides.items.splice(overrides.items.indexOf(p), 1)
+      return hits.length
+    })
+  }
+  const all = hits.length === overrides.items.length
+  const ranges: [number, number][] = []
+  if (all) {
+    const top = doc.contents
+    const pair = isMap(top) ? top.items.find((p) => isScalar(p.key) && p.key.value === 'overrides') : undefined
+    const keyStart = (pair!.key as Node).range![0]
+    ranges.push([keyStart, overrides.range![1]])
+  } else {
+    for (const p of hits) ranges.push([(p.key as Node).range![0], (p.value as Node | null)?.range?.[1] ?? (p.key as Node).range![1]])
+  }
+  let out = text
+  for (const [a, b] of ranges.sort((x, y) => y[0] - x[0])) out = cutLines(out, a, b, false)
+  ctx.write(file, out)
+  return { changed: [file], matched: hits.length }
 }
 
 function insideDeleted(resolved: string, deletedDirs: string[]): boolean {
