@@ -2,6 +2,7 @@ import { isMap, isScalar } from 'yaml'
 import { deleteWorkspacePackages, removeDependency, removeTsconfigRefs } from '../src/helpers/json.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editExact } from '../src/helpers/text.ts'
+import type { ExactEdit } from '../src/helpers/text.ts'
 import { removeImportsOf, removeStringEntries, removeTestCases } from '../src/helpers/ts.ts'
 import { editYaml, forEachRow } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
@@ -346,6 +347,37 @@ const PLUGIN_MANAGER_STORE = `${CLIENT}/ui-plugin-manager/src/client/manager-sto
  * Removes what `detach/source-imports` leaves of the product-analytics plumbing: analytics-only helpers, callback
  * parameters and locals that only fed the deleted events, and the sidebar's click-tracking prop.
  */
+/**
+ * Analytics assertion lines inside sidebar-root cases whose subject is routing, toggling or version copying; with them
+ * removed, rule 60's analytics filter only deletes the cases that exist to assert New Session click reports.
+ */
+function sidebarRootAnalyticsLines(file: string): ExactEdit[] {
+  return [
+    {
+      file,
+      from: "    // Expanded, both the wordmark and the capsule start a session and report a sidebar New Session click first.\n",
+      to: '    // Expanded, both the wordmark and the capsule start a session.\n',
+    },
+    {
+      file,
+      from: "    expect(b.trackEntryClick.mock.calls).toEqual([\n      [{ menu_name: 'new_session', position: 'sidebar' }],\n      [{ menu_name: 'new_session', position: 'sidebar' }],\n    ])\n    expect(b.trackEntryClick.mock.invocationCallOrder[0]).toBeLessThan(b.startSession.mock.invocationCallOrder[0]!)\n",
+      to: '',
+    },
+    { file, from: '    expect(b.trackEntryClick).toHaveBeenCalledTimes(2)\n', to: '' },
+    { file, from: '    // Copying the version is not a New Session click.\n    expect(trackEntryClick).not.toHaveBeenCalled()\n', to: '' },
+    { file, from: '    // The rest of the brand button still starts and reports a session.\n', to: '    // The rest of the brand button still starts a session.\n' },
+    { file, from: "      expect(trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'sidebar' })\n", to: '' },
+    { file, from: "  expect(shell.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'sidebar' })\n", to: '' },
+    { file, from: 'startSession, trackEntryClick,\n', to: 'startSession,\n' },
+    { file, from: '  expect(trackEntryClick).not.toHaveBeenCalled()\n', to: '' },
+    {
+      file,
+      from: "  // The window-chrome New Session control reports a titlebar click before starting the Session.\n  expect(trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'titlebar' })\n  expect(trackEntryClick.mock.invocationCallOrder[0]).toBeLessThan(startSession.mock.invocationCallOrder[0]!)\n",
+      to: '',
+    },
+  ]
+}
+
 export const detachAnalyticsResidue = defineRule({
   id: 'detach/analytics-residue',
   phase: 'detach',
@@ -411,6 +443,10 @@ export const detachAnalyticsResidue = defineRule({
         { file: `${SIDEBAR}/SidebarRoot.tsx`, from: /^ *const entry = officialEntry\(id\)\n/gm, to: '' },
         { file: `${CLIENT}/ui-sidebar/tests/pointer-scrollbars.client.spec.tsx`, from: ' trackEntryClick={vi.fn()}', to: '' },
         { file: `${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`, from: ' trackEntryClick: vi.fn(),', to: '' },
+        // Cases that only pass the prop keep their brand, build and routing coverage; analytics assertions still match rule 60.
+        { file: `${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`, from: ' trackEntryClick={vi.fn()}', to: '' },
+        // Mixed cases keep their routing, toggle and version-copy assertions without the analytics lines.
+        ...sidebarRootAnalyticsLines(`${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`),
         { file: `${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`, from: /^ *const trackEntryClick = vi\.fn<[^\n]*\n/m, to: '' },
         { file: `${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`, from: ' trackEntryClick={trackEntryClick}', to: '' },
         { file: `${CLIENT}/ui-sidebar/tests/sidebar-root.client.spec.tsx`, from: /^ {4}trackEntryClick,\n/m, to: '' },

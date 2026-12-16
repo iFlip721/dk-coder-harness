@@ -1,11 +1,9 @@
 import { SanitizeError } from '../src/context.ts'
-import type { RepoContext } from '../src/context.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
-import { editExact, replaceText } from '../src/helpers/text.ts'
+import { editCounted, editExact, replaceText } from '../src/helpers/text.ts'
 import type { ExactEdit } from '../src/helpers/text.ts'
 import { removeTestCases } from '../src/helpers/ts.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
-import type { RuleResult } from '../src/rule.ts'
 
 /** One edit applied to a Markdown file and its `.zh.md` translation. */
 interface BilingualEdit {
@@ -20,26 +18,6 @@ function bilingual(edits: BilingualEdit[]): ExactEdit[] {
     { file: `${base}.md`, from: en[0], to: en[1] },
     { file: `${base}.zh.md`, from: zh[0], to: zh[1] },
   ])
-}
-
-/**
- * Applies `edits` in order to `file`, requiring each to match exactly `count` times (default once), so an upstream
- * change that duplicates or drops an anchor fails the run instead of editing the wrong place.
- */
-function editCounted(ctx: RepoContext, file: string, edits: Array<[from: string | RegExp, to: string, count?: number]>): RuleResult {
-  if (!ctx.exists(file)) throw new SanitizeError('no-match', `file not found: ${file}`)
-  return replaceText(ctx, [file], (text) => {
-    let next = text
-    let total = 0
-    for (const [from, to, count = 1] of edits) {
-      const re = typeof from === 'string' ? new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g') : new RegExp(from.source, `${from.flags.replace('g', '')}g`)
-      const n = [...next.matchAll(re)].length
-      if (n !== count) throw new SanitizeError('no-match', `${file}: expected ${count} match(es) for ${String(from)}, found ${n}`)
-      next = next.replace(re, to)
-      total += n
-    }
-    return { text: next, count: total }
-  })
 }
 
 const MODELS = 'packages/client/ui-settings-models'
