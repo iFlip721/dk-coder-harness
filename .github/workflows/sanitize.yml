@@ -1,0 +1,94 @@
+name: Sanitize Coder-Harness
+
+on:
+  workflow_run:
+    workflows: ["Sync fork with upstream"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the result to sanitize/coder-harness (off: run every gate, then a dry run)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sanitize
+  cancel-in-progress: false
+
+jobs:
+  sanitize:
+    # Runs only in the fork, and after a sync only when the sync succeeded.
+    if: github.repository == 'iFlip721/dk-coder-harness' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        # Explicit bash enables pipefail, so a failing script is not hidden behind `| tee`.
+        shell: bash
+    steps:
+      - name: Check out master
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+          # SYNC_TOKEN pushes the run branch and merges the PR as a principal that may write to the fork.
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Locate the staging directory
+        run: echo "OUT=$RUNNER_TEMP/out" >>"$GITHUB_ENV"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.28.5
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Satisfies the repository's engines range (^24.22.3).
+          node-version: 24.x
+
+      - name: Install and test the sanitizer
+        working-directory: tools/sanitize
+        run: |
+          pnpm install --ignore-workspace --frozen-lockfile
+          pnpm test
+
+      - name: Stage and sanitize
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          mkdir -p "$RUNNER_TEMP/logs"
+          tools/sanitize/scripts/stage.sh "$OUT" --upstream-sha "$(git rev-parse HEAD)" 2>&1 | tee "$RUNNER_TEMP/logs/stage.log"
+
+      - name: Gate (install, typecheck, build)
+        run: tools/sanitize/scripts/gate.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/gate.log"
+
+      - name: Docker smoke test
+        run: tools/sanitize/scripts/docker-smoke.sh "$OUT" 2>&1 | tee "$RUNNER_TEMP/logs/smoke.log"
+
+      - name: Publish to sanitize/coder-harness
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          # workflow_run events have no inputs, so only an explicit publish=false is a dry run.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        run: |
+          args=(--out "$OUT" --report-md "$OUT.report.md" --upstream-sha "$(git rev-parse HEAD)")
+          if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
+          tools/sanitize/scripts/publish.sh "${args[@]}" 2>&1 | tee "$RUNNER_TEMP/logs/publish.log"
+
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sanitize-report
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/out.report.json
+            ${{ runner.temp }}/out.report.md
+            ${{ runner.temp }}/out.smoke.log
+            ${{ runner.temp }}/logs/
