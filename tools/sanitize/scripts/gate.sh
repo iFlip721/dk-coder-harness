@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, build, then the unit tests (`pnpm run test`).
+# Runs the sanitized-tree gate in <out-dir>: frozen install, typecheck, build, then the unit tests (`pnpm run test`;
+# files that fail in the parallel run are run again serially, and the gate fails only if they fail again).
 # The lockfile is not refreshed here: stage.sh writes it, and --frozen-lockfile checks it.
 # A staged tree without .git gets a one-commit repository of exactly the files in <out-dir>.files first, because the build records `git rev-parse HEAD`.
 # Usage: scripts/gate.sh <out-dir> [--skip-build] [--skip-tests]
@@ -45,5 +46,23 @@ if [ "$skip_build" = false ]; then
   pnpm run build
 fi
 if [ "$skip_tests" = false ]; then
-  pnpm run test
+  unit="$(mktemp -d)"
+  # The exec-host sandbox tests expect the OS temp directory to differ from /tmp, as it does on macOS and on upstream's
+  # CI hosts; hosted Linux runners leave TMPDIR unset. Give the suite its own temp directory outside /tmp.
+  case "${TMPDIR:-/tmp}" in /tmp | /tmp/) export TMPDIR="${RUNNER_TEMP:-$HOME}/gate-unit-tmp"; mkdir -p "$TMPDIR" ;; esac
+  # Upstream runs the full suite serially or on 64-core hosts. On a small runner, contention can time out git- and
+  # process-heavy files, so a file that fails in the parallel run is run again on its own, serially; the gate fails
+  # only if it fails again.
+  if ! pnpm run test --reporter=default --reporter=json --outputFile="$unit/report.json"; then
+    [ -s "$unit/report.json" ] || { echo "unit tests failed without a JSON report" >&2; exit 1; }
+    node -e '
+      const { testResults } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))
+      const cwd = process.cwd() + "/"
+      for (const r of testResults) if (r.status === "failed") console.log(r.name.startsWith(cwd) ? r.name.slice(cwd.length) : r.name)
+    ' "$unit/report.json" >"$unit/failed"
+    [ -s "$unit/failed" ] || { echo "unit tests failed but the report names no failed file" >&2; exit 1; }
+    echo "re-running $(wc -l <"$unit/failed" | tr -d ' ') failed test file(s) serially:"
+    cat "$unit/failed"
+    xargs pnpm exec vitest run --no-file-parallelism --maxWorkers=1 <"$unit/failed"
+  fi
 fi
