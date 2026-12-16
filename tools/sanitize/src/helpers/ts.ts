@@ -341,8 +341,8 @@ function pruneUnusedImports(sf: SourceFile): void {
 
 /**
  * Removes test cases (`it(...)`/`test(...)` statements, including `.each`/`.skip` forms) whose source text matches any
- * of `patterns`, across files matching `globs`, then removes imports the file no longer references. `matched` is the
- * number of removed test cases.
+ * of `patterns`, across files matching `globs`, then removes imports the file no longer references. A file left with no
+ * test case is deleted. `matched` is the number of removed test cases.
  */
 export function removeTestCases(ctx: RepoContext, globs: string[], patterns: RegExp[]): RuleResult {
   const files = ctx.glob(globs).filter((f) => /\.(?:ts|tsx|mts|cts)$/.test(f) && !ctx.isSymlink(f))
@@ -354,6 +354,7 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
     if (!patterns.some((re) => test(re, text))) continue
     let next: string
     let count = 0
+    let empty = false
     try {
       const sf = project.createSourceFile(`/${file}`, text, {
         overwrite: true,
@@ -369,13 +370,16 @@ export function removeTestCases(ctx: RepoContext, globs: string[], patterns: Reg
         count++
       }
       if (count > 0) pruneUnusedImports(sf)
+      empty = count > 0 && !sf.getDescendantsOfKind(SyntaxKind.CallExpression).some((c) => TEST_CALL.test(c.getExpression().getText()))
       next = sf.getFullText()
       project.removeSourceFile(sf)
     } catch (error) {
       throw new SanitizeError('parse', `${file}: ${error instanceof Error ? error.message : String(error)}`)
     }
     if (count === 0) continue
-    ctx.write(file, next)
+    // A spec with no test cases left fails the test runner, so it is deleted.
+    if (empty) ctx.delete(file)
+    else ctx.write(file, next)
     changed.push(file)
     matched += count
   }

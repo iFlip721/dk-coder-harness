@@ -2,7 +2,7 @@ import { isMap, isScalar } from 'yaml'
 import { deleteWorkspacePackages, removeDependency, removeTsconfigRefs } from '../src/helpers/json.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editExact } from '../src/helpers/text.ts'
-import { removeImportsOf, removeStringEntries } from '../src/helpers/ts.ts'
+import { removeImportsOf, removeStringEntries, removeTestCases } from '../src/helpers/ts.ts'
 import { editYaml, forEachRow } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 
@@ -481,12 +481,19 @@ export const detachHostAggregateReferences = defineRule({
 /** The npm publisher verified the CUA helper tarballs with the macOS and Windows helper pipeline built on Desktop signing. */
 const RELEASE_PUBLISH = 'scripts/release/publish.ts'
 
+/**
+ * Removes the CUA helper tarball checks from the npm publisher. Release integrity changes: publication no longer
+ * requires exactly one `@deepseek-ai/dsh-cua-windows` package built from the checked-out commit, and no longer checks
+ * the `@deepseek-ai/dsh-cua-macos` helper payload against the CUA source digest. Both checks depended on
+ * `scripts/cua-helper`, whose build and signing reuse the deleted Desktop packaging scripts.
+ */
 export const detachReleaseHelperVerification = defineRule({
   id: 'detach/release-helper-verification',
   phase: 'detach',
-  description: 'Remove the CUA helper tarball verification, built on the deleted Desktop signing scripts, from the npm publisher',
-  apply: (ctx) =>
-    editExact(ctx, [
+  description:
+    'Remove the CUA helper tarball verification (Windows provider commit check, macOS payload digest check) from the npm publisher; it depended on the deleted Desktop signing scripts',
+  apply: (ctx) => ({
+    ...editExact(ctx, [
       { file: RELEASE_PUBLISH, from: /^import \{ [^}]+ \} from '\.\.\/cua-helper\/[^']+'\n/gm, to: '' },
       // `capture` read the release commit only for the Windows helper check.
       { file: RELEASE_PUBLISH, from: /(?<=^import \{[^}\n]*)\bcapture, (?=[^}\n]*\} from '\.\/process\.ts')/m, to: '' },
@@ -495,7 +502,59 @@ export const detachReleaseHelperVerification = defineRule({
         from: /^ {2}const root = resolve\(import\.meta\.dirname, '\.\.\/\.\.'\)\n {2}if \(family\.id === 'dsh'\) \{\n[\s\S]*?\n {2}for \(const member of order\) \{\n {4}if \(member\.name !== '@deepseek-ai\/dsh-cua-macos'\) continue\n[^\n]*\n {2}\}\n/m,
         to: '',
       },
+      { file: RELEASE_PUBLISH, from: ' * DSH publication requires one Windows CUA provider built from the checked-out commit.\n', to: '' },
     ]),
+    notes: ['npm publication no longer verifies the CUA helper tarballs (Windows provider commit, macOS payload source digest)'],
+  }),
+})
+
+const RUN_GATES = 'scripts/run-gates.ts'
+const RUN_GATES_SPEC = 'scripts/run-gates.spec.ts'
+
+/**
+ * Removes the gates for deleted apps from the gate runner: the Electron binary install (`electron-install`, run through
+ * the deleted Desktop package) and the documentation-site gates (`docs-site-build`, `windows-site`,
+ * `docs-site-projection`), whose `docs:build` scripts and specs belonged to the deleted website. The spec loses only the
+ * cases about those gates.
+ */
+export const detachDeletedAppGates = defineRule({
+  id: 'detach/deleted-app-gates',
+  phase: 'detach',
+  description: 'Remove the Electron install and documentation-site gates for the deleted Desktop app and website from run-gates',
+  apply: (ctx) =>
+    mergeResults(
+      editExact(ctx, [
+        // Electron install.
+        { file: RUN_GATES, from: /^\/\/ Native Electron fixtures need the locked binary[\s\S]*?\nfunction electronInstallGate\(\): Gate \{\n[\s\S]*?\n\}\n\n/m, to: '' },
+        { file: RUN_GATES, from: /^ {4}electronInstallGate\(\),\n/m, to: '' },
+        { file: RUN_GATES, from: "builtBinSmokeGate(['build', 'electron-install'])", to: 'builtBinSmokeGate()' },
+        { file: RUN_GATES, from: /^ {2}const electron = [^\n]*electronInstallGate\(\)[^\n]*\n/gm, to: '' },
+        { file: RUN_GATES, from: /^ {4}\.\.\.electron,\n/gm, to: '' },
+        { file: RUN_GATES, from: "needs: ['native-system', ...electron.map(gate => gate.id)]", to: "needs: ['native-system']" },
+        { file: RUN_GATES, from: 'function coverageGates(platform: NodeJS.Platform = process.platform): Gate[] {', to: 'function coverageGates(): Gate[] {' },
+        { file: RUN_GATES, from: "coverageGates('win32').map(gate => gate.id === 'electron-install' ? gate : {", to: 'coverageGates().map(gate => ({' },
+        { file: RUN_GATES, from: "    needs: [...new Set(['build', ...(gate.needs ?? [])])],\n  })\n", to: "    needs: [...new Set(['build', ...(gate.needs ?? [])])],\n  }))\n" },
+        { file: RUN_GATES, from: / Native Windows shards provision the\n\/\/ Electron binary their instrumented suites load\./, to: '' },
+        // Documentation site.
+        { file: RUN_GATES, from: /^ {4}pnpmScript\('windows-site', 'docs:build', \{ label: 'production site' \}\),\n/gm, to: '' },
+        {
+          file: RUN_GATES,
+          from: "    // Coverage owns Electron preparation. The required production site replaces\n    // the MPA build, which writes to the same output directory.\n    .filter(gate => gate.id !== 'build' && gate.id !== 'docs-site-build' && gate.id !== 'electron-install')\n",
+          to: "    .filter(gate => gate.id !== 'build')\n",
+        },
+        { file: RUN_GATES, from: "        ...(gate.after ?? []).map(id => id === 'docs-site-build' ? 'windows-site' : id),\n", to: '        ...gate.after ?? [],\n' },
+        { file: RUN_GATES, from: /^ {6}docsBuildScript: 'docs:build:mpa',\n/m, to: '' },
+        { file: RUN_GATES, from: /^ {2}docsBuildScript\?: 'docs:build' \| 'docs:build:mpa'\n/m, to: '' },
+        { file: RUN_GATES, from: '    // Stable FIFO starts the longest leaves first; only docs-site-build writes website/.generated.\n', to: '    // Stable FIFO starts the longest leaves first.\n' },
+        { file: RUN_GATES, from: /^ {4}pnpmScript\('docs-site-build', [^\n]*\n/m, to: '' },
+        { file: RUN_GATES, from: /^ {4}pnpmExec\('docs-site-projection', \[\n[\s\S]*?\n {4}\}\),\n/m, to: '' },
+        // Spec: the doc-sync ordering case names the removed leaf; other cases about these gates are removed below.
+        { file: RUN_GATES_SPEC, from: "'doc-typecheck', 'docs-site-build', 'doc-graphs',", to: "'doc-typecheck', 'doc-graphs'," },
+        { file: RUN_GATES_SPEC, from: "      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'translation-pairing',\n", to: "      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'translation-pairing', 'markdown-wrap',\n" },
+        { file: RUN_GATES_SPEC, from: "      .filter(gate => gate.id !== 'docs-site-build' && gate.id !== 'electron-install')\n", to: '' },
+      ]),
+      removeTestCases(ctx, [RUN_GATES_SPEC], [/electron-install|Electron|windows-site|docs-site-build|docs:build/]),
+    ),
 })
 
 export const detachMakefileHeader = defineRule({
