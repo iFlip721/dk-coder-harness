@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { RepoContext } from '../src/context.ts'
 import { removeRootScripts, removeWorkspaceGlobs } from '../src/helpers/json.ts'
 import { deleteDesktopApps, removeDesktopRows } from '../rules/20-remove-desktop.ts'
+import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryRows } from '../rules/10-remove-telemetry.ts'
 import { scopeWebOnly } from '../rules/70-scope-web-only.ts'
 import { makeTree } from './helpers.ts'
 
@@ -43,7 +44,7 @@ describe('desktop and scope rules', () => {
         `- insert:\n    - id: gated\n      name: g\n      disabled: !!js "ctx.get('profileContext')?.name !== 'desktop'"\n    - id: kept\n      name: k\n`,
     })
     const ctx = RepoContext.load(root)
-    expect(deleteDesktopApps.apply(ctx)).toMatchObject({ matched: expect.any(Number) })
+    expect((await deleteDesktopApps.apply(ctx)).matched).toBe(7)
     expect((await removeDesktopRows.apply(ctx)).matched).toBe(1)
     expect(ctx.exists('apps/desktop')).toBe(false)
     expect(readFileSync(join(root, 'package.json'), 'utf8')).toBe('{\n  "scripts": {\n    "keep": "a",\n    "build:lib:host": "tsc"\n  }\n}\n')
@@ -67,5 +68,58 @@ describe('desktop and scope rules', () => {
     for (const p of ['website', 'python', 'apps/plugin-market-generator']) expect(ctx.exists(p)).toBe(false)
     expect(readFileSync(join(root, 'package.json'), 'utf8')).toContain('"keep"')
     expect(readFileSync(join(root, 'package.json'), 'utf8')).not.toContain('website')
+  })
+})
+
+describe('telemetry rules', () => {
+  const dirs = [
+    'session/session-telemetry-otel',
+    'session/session-telemetry',
+    'telemetry/otel',
+    'telemetry/host-environment',
+    'host/product-telemetry-otel',
+    'client/product-analytics',
+    'boot/remote-config',
+    'identity/anonymous-user-id',
+    'session/session-log-deepseek',
+  ]
+  const rows = (...ids: string[]) => `- insert:\n${ids.map((id) => `    - id: ${id}\n      name: n-${id}\n`).join('')}    - id: keep\n      name: k\n`
+  const tree = () =>
+    makeTree({
+      ...Object.fromEntries(dirs.map((d) => [`packages/${d}/package.json`, pkg(`@x/${d.split('/')[1]}`)])),
+      'packages/bundle/base/cordis.patch.yml': rows('otel', 'session-telemetry-otel', 'session-log-deepseek', 'plugin-package-inventory-deepseek'),
+      'packages/bundle/web-app/cordis.patch.yml': rows('desktop-product-telemetry', 'product-analytics'),
+      'packages/bundle/sdk-minimal/cordis.patch.yml': rows('session-log-deepseek'),
+      'apps/cli/tests/fixtures/dsh-badge/cordis.yml': '- id: session-telemetry-otel\n  disabled: true\n\n- id: keep\n',
+      'docs/subsystems/session-telemetry.md': 'a',
+      'docs/subsystems/product-telemetry.zh.md': 'b',
+      'docs/subsystems/other.md': 'c',
+    })
+
+  it('deletes the nine packages', async () => {
+    const ctx = RepoContext.load(tree())
+    expect((await deleteTelemetryPackages.apply(ctx)).matched).toBe(9)
+    for (const d of dirs) expect(ctx.exists(`packages/${d}`)).toBe(false)
+  })
+
+  it('removes the rows from all four files and keeps other rows', async () => {
+    const root = tree()
+    const ctx = RepoContext.load(root)
+    const result = await removeTelemetryRows.apply(ctx)
+    expect(result.matched).toBe(8)
+    expect(result.changed).toHaveLength(4)
+    for (const f of ['packages/bundle/base', 'packages/bundle/web-app', 'packages/bundle/sdk-minimal']) {
+      const text = readFileSync(join(root, f, 'cordis.patch.yml'), 'utf8')
+      expect(text).toContain('id: keep')
+      expect(text).not.toMatch(/telemetry|otel|analytics|session-log/)
+    }
+    const badge = readFileSync(join(root, 'apps/cli/tests/fixtures/dsh-badge/cordis.yml'), 'utf8')
+    expect(badge).toBe('- id: keep\n')
+  })
+
+  it('deletes the telemetry documents only', async () => {
+    const ctx = RepoContext.load(tree())
+    expect((await deleteTelemetryDocs.apply(ctx)).matched).toBe(2)
+    expect(ctx.exists('docs/subsystems/other.md')).toBe(true)
   })
 })
