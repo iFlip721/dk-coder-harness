@@ -1,5 +1,0 @@
-- id: frame-forwarding
-  inject: []
-- insert:
-    - id: office-preview
-      name: '@coder-harness/dsh-client-ui-office-frame-forwarding'

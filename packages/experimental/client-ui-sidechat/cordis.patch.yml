@@ -1,4 +1,0 @@
-# Opt-in side conversations: one browser plugin row after the shipped Web layers.
-- insert:
-    - id: ui-sidechat
-      name: '@coder-harness/dsh-client-ui-sidechat'

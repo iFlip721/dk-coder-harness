@@ -1,4 +1,0 @@
-- name: '@coder-harness/dsh-session-store'
-- name: '@coder-harness/dsh-session-data-persisted'
-- name: '@coder-harness/dsh-session-projection'
-- name: './legacy-plugin.ts'

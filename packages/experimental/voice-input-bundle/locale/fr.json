@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Saisie vocale",
-    "description": "Dictez avec le modèle local SenseVoice, ou avec un fournisseur de reconnaissance cloud qu'un plugin enregistre.",
-    "detail": "docs/DETAIL.md"
-  }
-}

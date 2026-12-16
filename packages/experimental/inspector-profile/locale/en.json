@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "Developer tools",
-    "description": "For troubleshooting: view what Coder-Harness recorded for a session in Session log, inspect per-turn and per-step statistics in the Statistics tab, browse the live Slot tree in the Slots tab, and debug the Coder-Harness backend in Chrome DevTools.",
-    "detail": "docs/DETAIL.md"
-  }
-}

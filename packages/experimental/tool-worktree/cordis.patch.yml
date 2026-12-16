@@ -1,5 +1,0 @@
-- insert:
-    - id: worktree
-      name: '@coder-harness/dsh-experimental-worktree'
-    - id: tool-worktree
-      name: '@coder-harness/dsh-experimental-tool-worktree'

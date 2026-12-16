@@ -1,4 +1,0 @@
-- alert: 本页面的插件未能完成同步；服务端的启用状态保持不变。
-- button "重试本页面同步"
-- list:
-  - listitem: "@coder-harness/dsh-client-modules client-modules: replacing bootstrap module @coder-harness/dsh-client-modules requires a page reload"
