@@ -186,34 +186,51 @@ describe('publish.sh live path (local bare origin, gh stand-in)', () => {
     expect(spawnSync('git', [`--git-dir=${f.bare}`, 'merge-base', 'master', tip]).status).toBe(1)
   })
 
-  it('keeps README.md and README.zh.md maintained on the branch and seeds them from the sanitized tree when absent', () => {
-    const f = fixture({ 'package.json': '{}\n', 'README.md': '# sanitized v1\n', 'README.zh.md': '# zh v1\n', 'a.txt': 'one\n' })
+  it('never lets a PR add, change or delete the root README*, SAFETY* and LICENSE files after the seed', () => {
+    const f = fixture({
+      'package.json': '{}\n',
+      'README.md': '# sanitized v1\n',
+      'README.zh.md': '# zh v1\n',
+      'SAFETY.md': 'safety v1\n',
+      'LICENSE': 'license v1\n',
+      'docs/README.md': 'nested v1\n',
+      'a.txt': 'one\n',
+    })
     const seed = publishLive(f)
     expect(seed.status, seed.stderr).toBe(0)
     expect(remote(f, 'show', `${BRANCH}:README.md`)).toBe('# sanitized v1')
-    expect(remote(f, 'show', `${BRANCH}:README.zh.md`)).toBe('# zh v1')
-    // The owner edits both READMEs directly on the branch.
+    expect(remote(f, 'show', `${BRANCH}:LICENSE`)).toBe('license v1')
+    // The owner edits README.md and deletes SAFETY.md directly on the branch.
     git(f.work, 'fetch', '-q', 'origin')
     git(f.work, 'checkout', '-q', '-b', 'own', 'origin/sanitize/coder-harness')
     writeFileSync(join(f.work, 'README.md'), '# owner copy\n')
-    writeFileSync(join(f.work, 'README.zh.md'), '# owner zh\n')
-    git(f.work, 'commit', '-q', '-am', 'docs: own README')
+    git(f.work, 'rm', '-q', 'SAFETY.md')
+    git(f.work, 'commit', '-q', '-am', 'docs: own the root docs')
     git(f.work, 'push', '-q', 'origin', 'own:sanitize/coder-harness')
     git(f.work, 'checkout', '-q', 'master')
-    // A README-only upstream change publishes nothing.
+    // Upstream changes only to owned files publish nothing, including a new root README.
     writeFileSync(join(f.out, 'README.md'), '# sanitized v2\n')
     writeFileSync(join(f.out, 'README.zh.md'), '# zh v2\n')
-    const readmeOnly = publishLive(f, '2222222222')
-    expect(readmeOnly.status, readmeOnly.stderr).toBe(0)
-    expect(readmeOnly.stdout).toContain('No changes')
-    // Other changes publish, and the owner's README.md survives.
+    writeFileSync(join(f.out, 'SAFETY.md'), 'safety v2\n')
+    writeFileSync(join(f.out, 'LICENSE'), 'license v2\n')
+    writeFileSync(join(f.out, 'README.ja.md'), '# ja\n')
+    writeFileSync(`${f.out}.files`, ['package.json', 'README.md', 'README.zh.md', 'SAFETY.md', 'LICENSE', 'README.ja.md', 'docs/README.md', 'a.txt'].map((p) => `./${p}\0`).join(''))
+    const ownedOnly = publishLive(f, '2222222222')
+    expect(ownedOnly.status, ownedOnly.stderr).toBe(0)
+    expect(ownedOnly.stdout).toContain('No changes')
+    // Other changes publish, nested READMEs follow upstream, and the owned root files stay as the branch has them.
     writeFileSync(join(f.out, 'a.txt'), 'two\n')
+    writeFileSync(join(f.out, 'docs/README.md'), 'nested v2\n')
     const r = publishLive(f, '3333333333')
     expect(r.status, r.stderr).toBe(0)
     expect(r.stdout).toContain('keeping README.md from sanitize/coder-harness')
-    expect(r.stdout).toContain('keeping README.zh.md from sanitize/coder-harness')
     expect(remote(f, 'show', `${BRANCH}:README.md`)).toBe('# owner copy')
-    expect(remote(f, 'show', `${BRANCH}:README.zh.md`)).toBe('# owner zh')
+    expect(remote(f, 'show', `${BRANCH}:README.zh.md`)).toBe('# zh v1')
+    expect(remote(f, 'show', `${BRANCH}:LICENSE`)).toBe('license v1')
+    const root = remote(f, 'ls-tree', '--name-only', BRANCH).split('\n')
+    expect(root).not.toContain('SAFETY.md')
+    expect(root).not.toContain('README.ja.md')
+    expect(remote(f, 'show', `${BRANCH}:docs/README.md`)).toBe('nested v2')
     expect(remote(f, 'show', `${BRANCH}:a.txt`)).toBe('two')
   })
 
