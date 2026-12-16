@@ -54,6 +54,12 @@ function upstream(): Record<string, string> {
     '',
   ].join('\n')
   spec['packages/experimental/skill-badge/tests/skill-badge.spec.ts'] = "        .toMatchObject({ meta: { title: 'DSH' } })\n"
+  spec['packages/client/ui-plugin-market/tests/discover.client.spec.tsx'] =
+    "expect(screen.getAllByText('This version is not compatible with the running DSH 0.2.0; it requires DSH 0.1.0.'))\n"
+  spec['packages/computer-use/app-cast/tests/float-layer.client.spec.tsx'] = "toContain('Allow Screen Recording for DSH Computer Use')\n"
+  spec['packages/experimental/client-ui-voice-input/tests/preparation.client.spec.tsx'] = "toContain('运行 DSH 的机器的 DNS 和代理设置')\n"
+  spec['packages/client/ui-plugin-manager/tests/components.client.spec.tsx'] = 'getByText(`2.0.0 needs x; this DSH is ${runtime}`)\n'
+  spec['packages/mcp/mcp-account/tests/account.spec.ts'] = "hint: text({ zh: '授权需要在运行 DSH 的这台电脑上的浏览器中完成。' }),\n"
   for (const lang of Object.keys(LOCALE_TEXT)) {
     spec[`packages/experimental/skill-badge/locale/${lang}.json`] =
       '{\n  "meta": {\n    "title": "DSH",\n    "description": "powered-by-DSH badge"\n  }\n}\n'
@@ -68,9 +74,13 @@ describe('rule 86: display brand', () => {
   it('renames the DSH display brand to Coder-Harness and keeps dsh identifiers', async () => {
     const root = makeTree(upstream())
     const result = await renameDisplayBrand.apply(RepoContext.load(root))
-    expect(result.changed).toHaveLength(14 + 13)
-    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8 + 6 + 24 + 1 + 6 + 1 + 8)
+    expect(result.changed).toHaveLength(14 + 13 + 5)
+    // The last two terms are the locale-value pass: liveshare's other key and the badge descriptions, eight locales each.
+    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8 + 6 + 24 + 1 + 6 + 1 + 5 + 8 + 8 + 8)
     const read = (p: string) => readFileSync(join(root, p), 'utf8')
+    expect(read('packages/mcp/mcp-account/tests/account.spec.ts')).toBe("hint: text({ zh: '授权需要在运行 Coder-Harness 的这台电脑上的浏览器中完成。' }),\n")
+    expect(read('packages/client/ui-plugin-market/tests/discover.client.spec.tsx')).toContain('running Coder-Harness 0.2.0; it requires Coder-Harness 0.1.0.')
+    expect(read('packages/client/ui-plugin-manager/tests/components.client.spec.tsx')).toBe('getByText(`2.0.0 needs x; this Coder-Harness is ${runtime}`)\n')
     expect(read('apps/web/index.html')).toBe(
       '<head>\n    <meta name="apple-mobile-web-app-title" content="Coder-Harness" />\n    <title>Coder-Harness Local Build</title>\n</head>\n',
     )
@@ -100,7 +110,7 @@ describe('rule 86: display brand', () => {
     expect(liveshare.split("'viewer.picker.version': 'Coder-Harness',").length - 1).toBe(8)
     expect(liveshare).toContain("'dialog.hostUnavailable': 'Cannot reach the Coder-Harness Liveshare share service.',")
     expect(liveshare).toContain("'dialog.ownerStateHeld': 'Another Coder-Harness process holds the share state.',")
-    expect(liveshare.split("'other.key': 'DSH stays outside the listed keys',").length - 1).toBe(8)
+    expect(liveshare.split("'other.key': 'Coder-Harness stays outside the listed keys',").length - 1).toBe(8)
     expect(read('packages/experimental/liveshare/tests/share-relay-in-force.client.spec.tsx')).toBe(
       "const UNREACHABLE = 'Cannot reach the Coder-Harness Liveshare share service.'\n",
     )
@@ -110,10 +120,41 @@ describe('rule 86: display brand', () => {
     expect(brand).toContain("toContain('Coder-Harness 0.1.5-rc.2+9f2c4d1')")
     expect(brand).toContain("dshVersion: '0.1.5-rc.2'")
     expect(read('packages/experimental/skill-badge/locale/fr.json')).toBe(
-      '{\n  "meta": {\n    "title": "Coder-Harness",\n    "description": "powered-by-DSH badge"\n  }\n}\n',
+      '{\n  "meta": {\n    "title": "Coder-Harness",\n    "description": "powered-by-Coder-Harness badge"\n  }\n}\n',
     )
     expect(read('packages/experimental/skill-badge/tests/skill-badge.spec.ts')).toContain("title: 'Coder-Harness'")
     expect(Object.keys(BRAND_LOCALES).sort()).toEqual(Object.keys(LOCALE_TEXT).sort())
+  })
+
+  it('renames the DSH display brand in locale string values only, never in keys, comments, imports or identifiers', async () => {
+    const spec = upstream()
+    spec['packages/a/src/client/locales.ts'] = [
+      "import type { DSHKey } from './DSH types.ts'",
+      '// DSH keeps this comment',
+      'export const en = {',
+      "  'DSH title': 'DSH runs “{command}”, see `DSH ${x} docs`',",
+      "  env: 'Set DSH_HOME, DSH.client or the DSH-Build flag',",
+      "  host: 'Finish in a browser on the computer running DSH.',",
+      '}',
+      '',
+    ].join('\n')
+    spec['packages/b/locale/ja.json'] = '{\n  "DSH": "DSH を実行しているマシン",\n  "n": 1\n}\n'
+    spec['packages/c/README.i18n.yaml'] = '# DSH comment\ntitle: DSH guide\nDSH_KEY: value\n'
+    const root = makeTree(spec)
+    await renameDisplayBrand.apply(RepoContext.load(root))
+    const read = (p: string) => readFileSync(join(root, p), 'utf8')
+    expect(read('packages/a/src/client/locales.ts')).toBe([
+      "import type { DSHKey } from './DSH types.ts'",
+      '// DSH keeps this comment',
+      'export const en = {',
+      "  'DSH title': 'Coder-Harness runs “{command}”, see `Coder-Harness ${x} docs`',",
+      "  env: 'Set DSH_HOME, DSH.client or the DSH-Build flag',",
+      "  host: 'Finish in a browser on the computer running Coder-Harness.',",
+      '}',
+      '',
+    ].join('\n'))
+    expect(read('packages/b/locale/ja.json')).toBe('{\n  "DSH": "Coder-Harness を実行しているマシン",\n  "n": 1\n}\n')
+    expect(read('packages/c/README.i18n.yaml')).toBe('# DSH comment\ntitle: Coder-Harness guide\nDSH_KEY: value\n')
   })
 
   it('fails loud when the manifest short_name drifts', async () => {
