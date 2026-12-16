@@ -65,6 +65,26 @@ describe('removeCordisRows', () => {
   })
 })
 
+describe('removeCordisRows line endings', () => {
+  it('keeps CRLF line endings', () => {
+    const ctx = load({ 'p.yml': PATCH.replace(/\n/g, '\r\n') })
+    removeCordisRows(ctx, 'p.yml', { id: ['otel'] })
+    const out = read(ctx, 'p.yml')
+    expect(out.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/)
+    expect(out).not.toContain('otel')
+    expect(out).toContain("name: '@x/b'\r\n")
+  })
+
+  it('keeps a missing final newline', () => {
+    const ctx = load({ 'p.yml': '- id: a\n- id: b' })
+    removeCordisRows(ctx, 'p.yml', { id: ['b'] })
+    expect(read(ctx, 'p.yml')).toBe('- id: a')
+    const crlf = load({ 'p.yml': '- id: a\r\n- id: b' })
+    removeCordisRows(crlf, 'p.yml', { id: ['b'] })
+    expect(read(crlf, 'p.yml')).toBe('- id: a')
+  })
+})
+
 describe('editYaml', () => {
   it('rewrites only when fn matches and keeps !!js scalars', () => {
     const ctx = load({ 'y.yml': `a: 1\nb: !!js process.env.X\n` })
@@ -88,6 +108,19 @@ describe('removeDependency', () => {
     )
     expect(read(ctx, 'node_modules/q/package.json')).toContain('"x"')
     expect(read(ctx, 'pnpm-workspace.yaml')).toBe(`overrides:\n  z: 2\n`)
+  })
+})
+
+describe('removeDependency pnpm-workspace.yaml', () => {
+  const long = 'x'.repeat(120)
+  it('leaves unrelated lines byte-identical and drops an emptied overrides key', () => {
+    const head = `packages:\n  - 'a/*'\ncatalog: { a: 1,   b: 2 }\n\nnote: "${long} ${long}"\n`
+    const ctx = load({ 'pnpm-workspace.yaml': `${head}overrides:\n  # why\n  x: "${long} ${long}"\n  z: { v: 1 }\n` })
+    expect(removeDependency(ctx, ['x']).matched).toBe(1)
+    expect(read(ctx, 'pnpm-workspace.yaml')).toBe(`${head}overrides:\n  z: { v: 1 }\n`)
+    const ctx2 = load({ 'pnpm-workspace.yaml': `${head}overrides:\n  x: 1\n` })
+    removeDependency(ctx2, ['x'])
+    expect(read(ctx2, 'pnpm-workspace.yaml')).toBe(head)
   })
 })
 
@@ -120,6 +153,15 @@ describe('deletePaths', () => {
     expect(r.matched).toBe(2)
     expect(ctx.exists('d')).toBe(false)
     expect(ctx.exists('keep.md')).toBe(true)
+  })
+
+  it('deletes directories matched by a glob, once each', () => {
+    const ctx = load({ 'packages/a/otel/x.ts': '1', 'packages/a/otel/y/z.ts': '2', 'packages/b/otel/x.ts': '3', 'packages/b/keep.ts': '4' })
+    const r = deletePaths(ctx, ['packages/*/otel'])
+    expect(r.matched).toBe(2)
+    expect(r.changed).toEqual(['packages/a/otel', 'packages/b/otel'])
+    expect(ctx.exists('packages/a/otel')).toBe(false)
+    expect(ctx.exists('packages/b/keep.ts')).toBe(true)
   })
 })
 
