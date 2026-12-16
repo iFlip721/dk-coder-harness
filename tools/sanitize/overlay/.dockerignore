@@ -1,0 +1,17 @@
+# Build outputs and dependencies are produced inside the image; host copies would carry
+# another platform's native binaries.
+.git
+**/node_modules
+**/lib
+**/dist
+**/*.tsbuildinfo
+.dsh-build
+.release
+.artifacts
+native/system/packages/*/bin
+packages/computer-use/cua-animations/native/bin
+coverage
+tmp
+.cache
+.env
+.env.*
