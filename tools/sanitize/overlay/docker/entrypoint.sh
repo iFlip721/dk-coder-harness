@@ -40,12 +40,15 @@ if [ -n "${CODER_HARNESS_PUBLIC_URL:-}" ]; then
 fi
 old_ifs="$IFS"
 IFS=,
+# The list is split unquoted; -f keeps an entry such as `*` from expanding to file names.
+set -f
 for trusted in ${CODER_HARNESS_TRUSTED_HOSTS:-}; do
   trusted="$(printf '%s' "$trusted" | tr -d '[:space:]')"
   if [ -n "$trusted" ]; then
     set -- "$@" --trusted-host "$trusted"
   fi
 done
+set +f
 IFS="$old_ifs"
 
 exec cdh web "$@"
