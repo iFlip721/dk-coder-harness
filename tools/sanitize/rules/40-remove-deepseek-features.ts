@@ -1,10 +1,9 @@
 import { isMap, isScalar, isSeq } from 'yaml'
-import type { Node } from 'yaml'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { deleteWorkspacePackages } from '../src/helpers/json.ts'
 import { replaceText } from '../src/helpers/text.ts'
 import { removeImportsOf } from '../src/helpers/ts.ts'
-import { editYaml, removeCordisRows } from '../src/helpers/yaml.ts'
+import { editYaml, forEachRow, removeCordisRows } from '../src/helpers/yaml.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 
 /**
@@ -83,36 +82,43 @@ export const dropDeepSeekSpeechOrder = defineRule({
   apply: (ctx) =>
     editYaml(ctx, VOICE_INPUT_BUNDLE, (doc) => {
       let count = 0
-      const visit = (seq: Node | null | undefined): void => {
-        if (!isSeq(seq)) return
-        for (const item of seq.items) {
-          if (!isMap(item)) continue
-          const insert = item.get('insert', true)
-          if (isSeq(insert)) visit(insert)
-          if (item.get('id') !== 'speech-to-text') continue
-          const config = item.get('config', true)
-          const order = isMap(config) ? config.get('autoOrder', true) : undefined
-          if (!isSeq(order)) continue
-          const before = order.items.length
-          order.items = order.items.filter((i) => !(isScalar(i) && i.value === 'deepseek-asr'))
-          count += before - order.items.length
-        }
-      }
-      visit(doc.contents as Node)
+      forEachRow(doc, (item) => {
+        if (item.get('id') !== 'speech-to-text') return
+        const config = item.get('config', true)
+        const order = isMap(config) ? config.get('autoOrder', true) : undefined
+        if (!isSeq(order)) return
+        const before = order.items.length
+        order.items = order.items.filter((i) => !(isScalar(i) && i.value === 'deepseek-asr'))
+        count += before - order.items.length
+      })
       return count
     }),
 })
 
-export const removeFeatureUi = defineRule({
-  id: 'features/remove-ui',
+export const removeUiImports = defineRule({
+  id: 'features/remove-ui-imports',
   phase: 'delete',
-  description:
-    'Remove DeepSeek imports and locale links from the models and web-search settings and voice input, and the translator DeepSeek provider',
-  apply(ctx) {
-    const imports = removeImportsOf(ctx, SETTINGS_UI_SOURCES, [DELETED_PACKAGE_IMPORTS])
-    const translator = removeImportsOf(ctx, [`${TRANSLATOR}/src/**`], ['./deepseek.ts'])
-    const translatorSource = deletePaths(ctx, [`${TRANSLATOR}/src/deepseek.ts`])
-    const locales = replaceText(
+  description: 'Remove imports of deleted DeepSeek packages from the models, web-search and voice input client sources',
+  apply: (ctx) => removeImportsOf(ctx, SETTINGS_UI_SOURCES, [DELETED_PACKAGE_IMPORTS]),
+})
+
+export const removeTranslatorProvider = defineRule({
+  id: 'features/remove-translator-provider',
+  phase: 'delete',
+  description: 'Delete the translator DeepSeek provider source and its import',
+  apply: (ctx) =>
+    mergeResults(
+      removeImportsOf(ctx, [`${TRANSLATOR}/src/**`], ['./deepseek.ts']),
+      deletePaths(ctx, [`${TRANSLATOR}/src/deepseek.ts`]),
+    ),
+})
+
+export const removeLocaleLinks = defineRule({
+  id: 'features/remove-locale-links',
+  phase: 'delete',
+  description: 'Delete locale keys whose values link to DeepSeek documentation or endpoints',
+  apply: (ctx) =>
+    replaceText(
       ctx,
       SETTINGS_UI_SOURCES.map((g) => g.replace('/**', '/**/locales.ts')),
       (text) => {
@@ -127,16 +133,20 @@ export const removeFeatureUi = defineRule({
         })
         return { text: next, count }
       },
-    )
-    const guideLink = replaceText(ctx, ['packages/experimental/client-ui-voice-input/src/**/PreparationCard.tsx'], (text) => {
+    ),
+})
+
+export const removeVoiceGuideLink = defineRule({
+  id: 'features/remove-voice-guide-link',
+  phase: 'delete',
+  description: 'Remove the cloud speech guide link from the voice input preparation card',
+  apply: (ctx) =>
+    replaceText(ctx, ['packages/experimental/client-ui-voice-input/src/**/PreparationCard.tsx'], (text) => {
       let count = 0
       const next = text.replace(/^[ \t]*<a [^\n]*props\.t\('cloudGuideUrl'\)[^\n]*<\/a>\n/gm, () => {
         count++
         return ''
       })
       return { text: next, count }
-    })
-    const notes = [imports, translator, locales, guideLink].flatMap((r) => r.notes ?? [])
-    return { ...mergeResults(imports, translator, translatorSource, locales, guideLink), notes }
-  },
+    }),
 })

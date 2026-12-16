@@ -129,3 +129,20 @@ export function cutLines(text: string, start: number, end: number, dropBlanks: b
   }
   return [...lines.slice(0, first), ...lines.slice(after)].join('\n')
 }
+
+/**
+ * Calls `fn` for every row map of a top-level list, descending into nested patch `insert:` lists.
+ * @param doc Parsed cordis manifest whose root is a list.
+ * @param fn Visitor called with each row map.
+ */
+export function forEachRow(doc: Document.Parsed, fn: (row: YAMLMap) => void): void {
+  const visit = (seq: Node | null | undefined): void => {
+    if (!isSeq(seq)) return
+    for (const item of seq.items) {
+      if (!isMap(item)) continue
+      visit(item.get('insert', true) as Node | undefined)
+      fn(item)
+    }
+  }
+  visit(doc.contents as Node)
+}
