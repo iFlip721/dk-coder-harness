@@ -1,0 +1,55 @@
+{
+  "name": "@coder-harness/dsh-tool-workspace-dependencies",
+  "description": "The load_workspace_dependencies tool: absolute paths into a bundled Python, Node.js, and pnpm payload",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/skill/tool-workspace-dependencies"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~"
+  }
+}

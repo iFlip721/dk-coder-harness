@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "pi-ai モデルアダプター",
+    "description": "pi-ai を通じて Coder-Harness に Coder-Harness モデルを接続する、dsh-llm-coder-harness の設計検証用実装です。"
+  }
+}

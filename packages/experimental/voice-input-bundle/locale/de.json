@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Spracheingabe",
+    "description": "Diktieren Sie mit dem lokalen SenseVoice-Modell oder mit einem Cloud-Erkennungsanbieter, den ein Plugin registriert.",
+    "detail": "docs/DETAIL.md"
+  }
+}

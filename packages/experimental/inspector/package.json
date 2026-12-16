@@ -1,0 +1,96 @@
+{
+  "name": "@coder-harness/dsh-experimental-inspector",
+  "description": "Experimental cross-realm CDP hub for Host debugging and Client Runtime inspection",
+  "version": "0.3.0-rc.2",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/inspector"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/client.*.js",
+    "lib/worker.js",
+    "lib/devtools/**",
+    "skills",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-util-crypto": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "open": "^11.0.2",
+    "serve-static": "^2.2.1",
+    "ws": "^8.21.3",
+    "yaml": "^2.4.2"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-error": "workspace:*"
+  },
+  "devDependencies": {
+    "chrome-devtools-frontend": "1.0.1638082",
+    "@types/serve-static": "^2.2.0",
+    "@coder-harness/dsh-client-test-runtime": "workspace:*",
+    "@testing-library/react": "^16.3.3",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-layout": "workspace:*",
+    "@coder-harness/dsh-client-shortcuts": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-ui-plugin-manager": "workspace:*",
+    "@coder-harness/dsh-client-ui-settings": "workspace:*",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "react": "^19.3.1",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/cosmokit": "workspace:~",
+    "@coder-harness/dsh-host-webserver": "workspace:*",
+    "@coder-harness/dsh-cmdline": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@types/ws": "^8.18.1",
+    "playwright": "^1.49.0",
+    "tsx": "^4.23.13",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-client-modules": "workspace:*",
+    "@coder-harness/dsh-skill": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*"
+  }
+}

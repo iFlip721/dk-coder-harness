@@ -1,0 +1,115 @@
+{
+  "name": "@coder-harness/dsh-experimental-claude-code-mods",
+  "description": "Experimental bridge: load Claude Code mods (hooks modules) and run their hook chains on Coder-Harness extension points",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/claude-code-mods"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./testing": {
+      "types": "./lib/types/testing.d.ts",
+      "default": "./lib/types/testing.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./examples/*": "./examples/*",
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-util-crypto": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-token-meter": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-user-questions": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-commands": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-storage": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*",
+    "@coder-harness/dsh-storage-json": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-subprocess-local": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-token-meter": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-user-questions": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "@coder-harness/dsh-working-directory-context": "workspace:*",
+    "@coder-harness/dsh-session-persistence-jsonl": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  }
+}

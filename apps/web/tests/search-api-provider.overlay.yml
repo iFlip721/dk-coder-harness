@@ -1,0 +1,6 @@
+# The replayed conversation runs on a Coder-Harness model route, where an unconfigured search selects
+# legacy Messages search. This scenario exercises the Coder-Harness Search API.
+- id: web
+  config:
+    searchProvider: coder-harness-search-api
+    fetchProvider: http

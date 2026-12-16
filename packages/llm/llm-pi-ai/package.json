@@ -1,0 +1,82 @@
+{
+  "name": "@coder-harness/dsh-llm-pi-ai",
+  "description": "pi-ai-backed Coder-Harness adapter for the Coder-Harness LLM seam (design-verification twin of dsh-llm-coder-harness)",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/llm/llm-pi-ai"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./provider": {
+      "types": "./lib/types/provider-row.d.ts",
+      "default": "./lib/provider-row.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./provider/locale/*.json": "./locale/provider/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "locale/provider/*.json",
+    "lib/index.js",
+    "lib/provider-row.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-authorization": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-launch-environment": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "@earendil-works/pi-ai": "^1.10.0"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-authorization": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-http-proxy": "workspace:*",
+    "@coder-harness/dsh-launch-environment": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-llm-retry": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@coder-harness/cordis-plugin-loader": {
+      "optional": true
+    }
+  }
+}

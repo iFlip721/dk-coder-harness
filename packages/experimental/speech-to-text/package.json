@@ -1,0 +1,64 @@
+{
+  "name": "@coder-harness/dsh-experimental-speech-to-text",
+  "description": "Experimental speech recognition with independently selectable providers",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/speech-to-text"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./wave": {
+      "types": "./lib/types/wave.d.ts",
+      "default": "./lib/types/wave.js"
+    }
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/cordis-plugin-loader": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-app-boot": "workspace:*",
+    "@coder-harness/dsh-config-editor": "workspace:*",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/cordis-plugin-loader": "workspace:~"
+  },
+  "peerDependenciesMeta": {
+    "@coder-harness/cordis-plugin-loader": {
+      "optional": true
+    }
+  }
+}

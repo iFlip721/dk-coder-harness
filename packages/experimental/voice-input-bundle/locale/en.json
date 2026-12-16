@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Voice input",
+    "description": "Dictate with the local SenseVoice model, or with a cloud recognition provider that a plugin registers.",
+    "detail": "docs/DETAIL.md"
+  }
+}

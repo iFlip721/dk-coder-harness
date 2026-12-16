@@ -1,0 +1,84 @@
+{
+  "name": "@coder-harness/dsh-experimental-client-ui-stats",
+  "description": "Per-turn and per-step context, timing, cache, and tool-cost table contributed as an experimental conversation View",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/client-ui-stats"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-api-session-controller",
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-ui-conversation",
+        "@coder-harness/dsh-client-ui-renderer"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-agent-team": "workspace:*",
+    "@coder-harness/dsh-api-session-controller": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-test-runtime": "workspace:*",
+    "@coder-harness/dsh-client-ui-conversation": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-session": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-llm-retry": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-tool-registry-ptc": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@testing-library/react": "^16.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@coder-harness/dsh-compaction": "workspace:*",
+    "@coder-harness/dsh-session-stats": "workspace:*",
+    "@coder-harness/dsh-token-meter": "workspace:*",
+    "@coder-harness/dsh-user-approval": "workspace:*"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ]
+}

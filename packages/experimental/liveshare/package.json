@@ -1,0 +1,192 @@
+{
+  "name": "@coder-harness/dsh-experimental-liveshare",
+  "description": "Opt-in LiveShare host bundle: share a Session through a separate Relay at the view or bounded-write tier, with forking and attachment uploads as independent switches",
+  "version": "0.3.0-rc.2",
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/liveshare"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./types": {
+      "types": "./lib/types/share-api-types.d.ts"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "lib/owner-gateway/cli.js",
+    "lib/retry-backoff-*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src"
+  ],
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-atomic-write": "workspace:*",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-experimental-liveshare-protocol": "workspace:*",
+    "@coder-harness/dsh-http-proxy": "workspace:*",
+    "@coder-harness/dsh-official-bundles": "workspace:*",
+    "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "undici": "8.12.4",
+    "ws": "^8.18.3",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-api-gateway": "workspace:*",
+    "@coder-harness/dsh-api-remote-access": "workspace:*",
+    "@coder-harness/dsh-api-remotes": "workspace:*",
+    "@coder-harness/dsh-api-session-controller": "workspace:*",
+    "@coder-harness/dsh-api-settings-controller": "workspace:*",
+    "@coder-harness/dsh-api-workspace-controller": "workspace:*",
+    "@coder-harness/dsh-api-workspace-files": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@coder-harness/dsh-client-file-upload": "workspace:*",
+    "@coder-harness/dsh-client-hmr": "workspace:*",
+    "@coder-harness/dsh-client-locale": "workspace:*",
+    "@coder-harness/dsh-client-modules": "workspace:*",
+    "@coder-harness/dsh-client-resources": "workspace:*",
+    "@coder-harness/dsh-client-shortcuts": "workspace:*",
+    "@coder-harness/dsh-client-store": "workspace:*",
+    "@coder-harness/dsh-client-test-runtime": "workspace:*",
+    "@coder-harness/dsh-client-ui-agent-preset": "workspace:*",
+    "@coder-harness/dsh-client-ui-approval": "workspace:*",
+    "@coder-harness/dsh-client-ui-attachment": "workspace:*",
+    "@coder-harness/dsh-client-ui-brand-official": "workspace:*",
+    "@coder-harness/dsh-client-ui-chat": "workspace:*",
+    "@coder-harness/dsh-client-ui-commands": "workspace:*",
+    "@coder-harness/dsh-client-ui-connectors": "workspace:*",
+    "@coder-harness/dsh-client-ui-context-menu": "workspace:*",
+    "@coder-harness/dsh-client-ui-conversation": "workspace:*",
+    "@coder-harness/dsh-client-ui-deliverables": "workspace:*",
+    "@coder-harness/dsh-client-ui-input-trigger": "workspace:*",
+    "@coder-harness/dsh-client-ui-jobs": "workspace:*",
+    "@coder-harness/dsh-client-ui-layout": "workspace:*",
+    "@coder-harness/dsh-client-ui-plan": "workspace:*",
+    "@coder-harness/dsh-client-ui-primitives": "workspace:*",
+    "@coder-harness/dsh-client-ui-reference": "workspace:*",
+    "@coder-harness/dsh-client-ui-renderer": "workspace:*",
+    "@coder-harness/dsh-client-ui-responsive": "workspace:*",
+    "@coder-harness/dsh-client-ui-session": "workspace:*",
+    "@coder-harness/dsh-client-ui-session-status": "workspace:*",
+    "@coder-harness/dsh-client-ui-settings": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar": "workspace:*",
+    "@coder-harness/dsh-client-ui-sidebar-right": "workspace:*",
+    "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-client-ui-subagent": "workspace:*",
+    "@coder-harness/dsh-client-ui-theme": "workspace:*",
+    "@coder-harness/dsh-client-ui-tool": "workspace:*",
+    "@coder-harness/dsh-client-ui-trajectory": "workspace:*",
+    "@coder-harness/dsh-client-ui-user-questions": "workspace:*",
+    "@coder-harness/dsh-client-ui-workflow-run": "workspace:*",
+    "@coder-harness/dsh-client-ui-workspace": "workspace:*",
+    "@coder-harness/dsh-client-web": "workspace:*",
+    "@coder-harness/dsh-cua": "workspace:*",
+    "@coder-harness/dsh-experimental-api-speech-to-text": "workspace:*",
+    "@coder-harness/dsh-read-aloud": "workspace:*",
+    "@coder-harness/dsh-experimental-claude-code-mods": "workspace:*",
+    "@coder-harness/dsh-experimental-client-ui-cot-translation": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-fs-observation-policy": "workspace:*",
+    "@coder-harness/dsh-fs-sandbox": "workspace:*",
+    "@coder-harness/dsh-host-webserver": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-settings": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-fs": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-typert-registry": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "@coder-harness/dsh-workspace": "workspace:*",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-math": "^3.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-math": "^3.1.0",
+    "@types/mdast": "^4.0.4",
+    "@types/ws": "^8.18.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "listedByDefault": false
+    },
+    "client": {
+      "inject": [
+        "@coder-harness/dsh-api-remote-access",
+        "@coder-harness/dsh-api-remotes",
+        "@coder-harness/dsh-client-locale",
+        "@coder-harness/dsh-client-ui-conversation",
+        "@coder-harness/dsh-client-ui-primitives",
+        "@coder-harness/dsh-client-ui-renderer",
+        "@coder-harness/dsh-client-ui-session"
+      ],
+      "platform": "web"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "name": "@coder-harness/dsh-experimental-voice-input-bundle",
+  "description": "Experimental voice input with local SenseVoice recognition and any registered cloud recognition provider",
+  "version": "0.3.0-rc.2",
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/voice-input-bundle"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "icon.svg",
+    "locale/*.json",
+    "docs",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@coder-harness/dsh-experimental-speech-to-text": "workspace:*",
+    "@coder-harness/dsh-experimental-speech-to-text-sensevoice": "workspace:*",
+    "@coder-harness/dsh-experimental-api-speech-to-text": "workspace:*",
+    "@coder-harness/dsh-experimental-client-ui-voice-input": "workspace:*"
+  },
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "js-yaml": "^4.3.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "@coder-harness/dsh-web-fetch-http",
+  "description": "Anonymous HTTP(S) fetch provider for the Coder-Harness web capability seam (ctx.web)",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/web/web-fetch-http"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-web": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~",
+    "undici": "8.12.4"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-web": "workspace:*",
+    "@coder-harness/dsh-http-proxy": "workspace:*"
+  }
+}

@@ -1,0 +1,43 @@
+# pi-ai route and isolated-path patch over the shipped headless profile.
+- id: headless-startup
+  disabled: true
+
+- id: headless-runner
+  disabled: true
+
+- id: llm-coder-harness
+  disabled: true
+
+- id: llm-pi-ai
+  config:
+    providers:
+      coder-harness:
+        apiKeyEnv: CODER_HARNESS_API_KEY
+        baseURL: !!js process.env.DSH_SNAPSHOT_BASE_URL
+        reasoning: low
+        modelOverrides:
+          coder-harness-flash:
+            maxTokens: 1024
+        streamIdleTimeoutMs: 1000
+
+- id: agent-instructions
+  disabled: true
+
+- id: session-persistence-jsonl
+  config:
+    root: './.sessions'
+    compression: none
+
+- id: sandbox-policy
+  inject: []
+  config:
+    mode: !!js process.env.DSH_PERMISSION_MODE ?? 'workspace-write'
+    workspaceRoot: !!js process.cwd()
+
+- insert:
+    - id: fixture-root-agent
+      name: '../../../../../../../packages/test-support/loader-smoke/tests/fixtures/fixture-root-agent.ts'
+      config:
+        provider: coder-harness
+        model: coder-harness-flash
+        cwd: !!js process.cwd()

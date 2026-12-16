@@ -1,0 +1,111 @@
+{
+  "name": "@coder-harness/dsh-mcp-client",
+  "description": "MCP client bridge: connects to MCP servers and registers their tools on ctx.tools",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/mcp/mcp-client"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-mcp-resources": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-authorization": "workspace:*",
+    "@coder-harness/dsh-host-webserver": "workspace:*",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-output-retention": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~",
+    "@modelcontextprotocol/client": "2.2.0",
+    "@coder-harness/dsh-util-values": "workspace:*",
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@modelcontextprotocol/core": "2.2.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-attachment": "workspace:*",
+    "@coder-harness/dsh-attachment-local": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-error": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-timeout": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@modelcontextprotocol/server-everything": "^2026.8.31",
+    "@modelcontextprotocol/server-filesystem": "^2026.8.31",
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-http-proxy": "workspace:*",
+    "@modelcontextprotocol/server": "2.2.0",
+    "@modelcontextprotocol/node": "2.0.0",
+    "@coder-harness/dsh-mcp-resources": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-authorization": "workspace:*",
+    "@coder-harness/dsh-host-webserver": "workspace:*",
+    "@coder-harness/dsh-credentials-local": "workspace:*",
+    "@coder-harness/dsh-client-connection": "workspace:*",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-output-retention": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@coder-harness/dsh-mcp-resources": {
+      "optional": true
+    },
+    "@coder-harness/dsh-system-prompt": {
+      "optional": true
+    },
+    "@coder-harness/dsh-authorization": {
+      "optional": true
+    },
+    "@coder-harness/dsh-host-webserver": {
+      "optional": true
+    }
+  }
+}

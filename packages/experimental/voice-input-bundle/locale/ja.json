@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "音声入力",
+    "description": "ローカルの SenseVoice モデル、またはプラグインが登録したクラウド認識プロバイダーで音声入力できます。",
+    "detail": "docs/DETAIL.md"
+  }
+}

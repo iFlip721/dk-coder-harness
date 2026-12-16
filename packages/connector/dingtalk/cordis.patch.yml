@@ -1,0 +1,3 @@
+- insert:
+    - id: dingtalk
+      name: '@coder-harness/dsh-dingtalk'

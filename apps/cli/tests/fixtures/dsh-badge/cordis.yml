@@ -1,0 +1,7 @@
+- insert:
+    - id: skill-badge
+      name: '@coder-harness/dsh-skill-badge'
+
+- id: skill-filesystem
+  config:
+    watch: false

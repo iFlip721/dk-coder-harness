@@ -1,0 +1,56 @@
+{
+  "name": "@coder-harness/dsh-im-connector-lark",
+  "description": "Feishu / Lark bots for the IM connector: the lark platform, QR-code app registration and readiness checks",
+  "version": "0.3.0-rc.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/im-connector-lark"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-http": "workspace:~",
+    "@coder-harness/cordis-plugin-im-adapter-lark": "workspace:~",
+    "@coder-harness/cordis-plugin-im-core": "workspace:~",
+    "@coder-harness/dsh-im-connector": "workspace:*"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-http": "workspace:~",
+    "@coder-harness/cordis-plugin-im-adapter-lark": "workspace:~",
+    "@coder-harness/cordis-plugin-im-core": "workspace:~",
+    "@coder-harness/dsh-authorization": "workspace:*",
+    "@coder-harness/dsh-credentials": "workspace:*",
+    "@coder-harness/dsh-im": "workspace:*",
+    "@coder-harness/dsh-im-connector": "workspace:*",
+    "@coder-harness/dsh-storage-domain": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "4.6.6"
+  }
+}
