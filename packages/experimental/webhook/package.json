@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-webhook",
   "description": "Fire-and-forget webhook rule runtime that creates Workspace-backed Coder-Harness Sessions",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

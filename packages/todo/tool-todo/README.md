@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-tool-todo
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-tool-todo` gives the agent a structured task list to plan with: break multi-step work into concrete tasks, mark active work, and check items off as they finish. The list survives across turns and reopened sessions, so the agent and UI always see the latest plan. One flag controls parallel `in_progress` items, and an opt-in `reminder` policy (disabled by default) injects a bounded excerpt of the current list centered on the first unfinished item after unchanged assistant steps. Each update replaces the whole list, and only the owning agent session can change it.
@@ -33,7 +31,7 @@ Choose it when one agent session should own the task list and whole-list updates
 
 ### Minimal configuration
 
-`allowParallelInProgress` is required with no default: a composition that omits it fails at load, and a non-boolean value is rejected. Set `true` for agents that may run work concurrently (subagents, background commands, workflow fan-out) and `false` for the single-active discipline.
+`allowParallelInProgress` is required with no default: a composition that omits it fails at load, and a non-boolean value is rejected. Set `true` for agents that may run work concurrently (subagents or background commands) and `false` for the single-active discipline.
 
 `reminder` is optional and defaults to disabled (`enabled: false`), so compositions such as `dsh-base` keep reminders off until opted in. When `reminder.enabled` is `true`, `intervalSteps` sets how many completed `assistant/message` records must follow the latest Todo write or delivered reminder before injecting a nudge (default `64`), and `maxReminderChars` caps the complete model-visible reminder by JavaScript string length (default `16384`). The Loader rejects non-integer intervals, intervals below one, and character caps too small to preserve the fixed guidance and truncation notice.
 

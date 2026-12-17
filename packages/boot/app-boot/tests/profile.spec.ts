@@ -197,7 +197,6 @@ describe('resolveProfileDir', () => {
     }
   })
 })
-
 it('composes current profile, home, and overlay files in precedence order', () => {
   const home = tmp()
   const installAnchor = stageInstallation({ base: { patch: '- insert:\n  - id: session-telemetry-otel\n    name: telemetry\n' } })
@@ -398,6 +397,7 @@ describe('loadProfile', () => {
 
   it.each([
     '@coder-harness/dsh-experimental-schedule-bundle', '@coder-harness/dsh-experimental-agent-team-profile',
+    '@coder-harness/dsh-experimental-ralph-bundle',
   ])('removes retired %s and keeps the rest of an application-owned manifest', (retired) => {
     const anchor = stageInstallation({
       '@coder-harness/dsh-base': { patch: '[]\n' },

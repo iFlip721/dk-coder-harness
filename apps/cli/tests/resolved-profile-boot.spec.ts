@@ -6,7 +6,7 @@ import { join, relative } from 'node:path'
 import { Context } from '@coder-harness/cordis'
 import { createLaunchEnvironmentSnapshot } from '@coder-harness/dsh-launch-environment'
 import {
-  boot, composeEntries, createRuntimeResolution,
+  boot, composeEntries, createRuntimeResolution, getDshRuntimeVersion,
   PluginPackages, type Profile,
 } from '@coder-harness/dsh-app-boot'
 import { installProxyFromEnvironment } from '@coder-harness/dsh-http-proxy'
@@ -102,6 +102,7 @@ describe('runProfile with an application-owned profile', () => {
     writeFileSync(join(localPackageDir, 'index.cjs'), 'module.exports = "profile"\n')
     vi.stubEnv('DSH_HOME', home)
     vi.stubEnv('DSH_TELEMETRY_DISABLED', '1')
+    vi.stubEnv('DSH_TELEMETRY_MODE', 'FEEDBACK_ONLY')
     vi.spyOn(process, 'on').mockReturnValue(process)
     const oldExitCode = process.exitCode
     const ctx = new Context()
@@ -164,6 +165,7 @@ describe('runProfile with an application-owned profile', () => {
       ])
       expect(rows.find(row => row.id === 'target')?.config).toEqual({ overlay: true, priority: 'overlay' })
       expect(ctx.profileContext).toMatchObject({
+        runtimeVersion: getDshRuntimeVersion(),
         dir: home, patchPath: profilePatch, installAnchor: runtime.installAnchor, overlayPaths: [overlay],
       })
       await shutdown.shutdown(0)

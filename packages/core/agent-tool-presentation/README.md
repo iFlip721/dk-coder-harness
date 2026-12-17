@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-agent-tool-presentation
 
-English | [中文](README.zh.md)
-
 > **Deprecated:** For new configurations, mount `@coder-harness/dsh-tool-registry-native` or `@coder-harness/dsh-tool-registry-ptc` directly. Existing configurations remain supported. To migrate, replace this selector row with the corresponding root registry row and remove `config.mode`; do not load both in the same scope.
 
 ## Summary

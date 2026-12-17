@@ -3,7 +3,6 @@ import { memo, useEffect, useState } from 'react'
 import { TextShimmer } from '@coder-harness/dsh-client-ui-primitives/client'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import { formatRunDuration, LIVE_RUN_CLOCK_INTERVAL_MS } from './message-chrome.ts'
-import { RunningWhaleTail } from './RunningWhaleTail.tsx'
 import a11yCss from './accessibility.module.css'
 import css from './ChatView.module.css'
 
@@ -40,7 +39,6 @@ export const RunningStatus = memo(function RunningStatus({ startTime, paused, ho
       )}
       <span className={css.runningDivider} aria-hidden="true" />
       <span className={css.runningContent}>
-        <RunningWhaleTail />
         <TextShimmer active={!holding} className={css.runningText}>{label}</TextShimmer>
       </span>
     </div>

@@ -377,14 +377,6 @@
     - id: ptc-runtime
       name: '@coder-harness/dsh-ptc-runtime-node'
 
-    - id: workflow-ptc
-      name: '@coder-harness/dsh-workflow-ptc'
-      config:
-        provider: spawn
-
-    - id: tool-workflow
-      name: '@coder-harness/dsh-tool-workflow'
-
     - id: timeout-policy
       name: '@coder-harness/dsh-tool-call-timeout-policy'
 

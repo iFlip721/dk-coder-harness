@@ -32,7 +32,6 @@ function bundle(name: string): { dir: string; patches: ReturnType<typeof loadOve
 
 const lightweight = [
   '@coder-harness/dsh-experimental-session-search',
-  '@coder-harness/dsh-experimental-ralph-bundle',
   '@coder-harness/dsh-experimental-terminal-bundle',
   '@coder-harness/dsh-experimental-badge-skill-bundle',
   '@coder-harness/dsh-experimental-session-titles-bundle',
@@ -51,41 +50,41 @@ function flattenRows(entries: EntryOptions[]): EntryOptions[] {
 function profileLayers(surface: 'web'): ReturnType<typeof loadOverlayPatches>[] {
   const directory = mkdtempSync(join(tmpdir(), 'dsh-bundle-compatibility-'))
   onTestFinished(() => { rmSync(directory, { recursive: true, force: true }) })
-  initProfile(directory, PROFILE_TEMPLATES.web!.bundles)
+  initProfile(directory, PROFILE_TEMPLATES.web.bundles)
   const names = readProfileManifest('test', directory).dsh?.profile?.bundles
   if (names === undefined) throw new Error(`${surface} profile has no bundle list`)
   return names.map(name => bundle(name).patches)
 }
 
 describe.each(['web'] as const)('%s optional bundle overrides', (surface) => {
-  const selectedNames = ['@coder-harness/dsh-experimental-badge-skill-bundle', '@coder-harness/dsh-experimental-ralph-bundle']
+  const selectedNames = ['@coder-harness/dsh-experimental-badge-skill-bundle', '@coder-harness/dsh-experimental-terminal-bundle']
 
   it('keeps established selectors for later configuration and disabled overrides', () => {
     const shipped = profileLayers(surface)
-    const config = { subagentProvider: 'spawn', maxRounds: 3 }
+    const config = { enableRunInBackground: false }
     const warnings: string[] = []
     const entries = composeEntries([...shipped, ...selectedNames.map(name => bundle(name).patches), [
       { id: 'skill-badge', disabled: true },
-      { id: 'tool-ralph', config, disabled: true },
+      { id: 'optional-tool-terminal', config, disabled: true },
     ]], warning => warnings.push(warning))
     expect(warnings).toEqual([])
     expect(entries.find(row => row.id === 'skill-badge')).toMatchObject({ name: '@coder-harness/dsh-skill-badge', disabled: true })
-    expect(flattenRows(entries).find(row => row.id === 'tool-ralph'))
-      .toMatchObject({ name: '@coder-harness/dsh-tool-ralph', config, disabled: true })
-    expect(entries.find(row => row.id === 'optional-ralph')?.isolate).toEqual({ workflowEngine: true })
+    expect(flattenRows(entries).find(row => row.id === 'optional-tool-terminal'))
+      .toMatchObject({ name: '@coder-harness/dsh-tool-terminal', config, disabled: true })
+    expect(entries.find(row => row.id === 'optional-persistent-terminals')?.isolate).toEqual({ terminals: true })
   })
 
   it('does not select absent bundles through enable-only row overrides', () => {
     const warnings: string[] = []
     const entries = composeEntries([...profileLayers(surface), [
       { id: 'skill-badge', disabled: false },
-      { id: 'tool-ralph', disabled: false },
+      { id: 'optional-tool-terminal', disabled: false },
     ]], warning => warnings.push(warning))
     expect(warnings).toHaveLength(2)
     expect(warnings.some(warning => warning.includes('skill-badge'))).toBe(true)
-    expect(warnings.some(warning => warning.includes('tool-ralph'))).toBe(true)
+    expect(warnings.some(warning => warning.includes('optional-tool-terminal'))).toBe(true)
     expect(entries.some(row => row.id === 'skill-badge')).toBe(false)
-    expect(flattenRows(entries).some(row => row.id === 'tool-ralph')).toBe(false)
+    expect(flattenRows(entries).some(row => row.id === 'optional-tool-terminal')).toBe(false)
   })
 })
 
@@ -212,9 +211,8 @@ describe('optional bundles', () => {
     const names = flattenRows(composed).map(row => row.name)
     for (const name of [
       '@coder-harness/dsh-tool-session-query',
-      '@coder-harness/dsh-tool-ralph', '@coder-harness/dsh-tool-terminal',
+      '@coder-harness/dsh-tool-terminal',
     ]) expect(names).toContain(name)
-    expect(composed.find(row => row.id === 'optional-ralph')?.isolate).toEqual({ workflowEngine: true })
     expect(composed.find(row => row.id === 'optional-persistent-terminals')?.isolate).toEqual({ terminals: true })
     const search = composed.find(row => row.id === 'optional-session-search')
     expect(search?.isolate).toEqual({ sessionQuery: true })

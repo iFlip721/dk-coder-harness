@@ -5,8 +5,6 @@ kind: "package-bundle"
 
 # `@coder-harness/dsh-sdk-preset`
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Use `cdh --profile sdk-preset` when an SDK client needs Agents composed like the Web app's agent presets. The profile layers this bundle over `dsh-base` and `dsh-sdk-app`: it switches off the Host rows that the presets declare and enables the preset registry with the five declarations the Web bundle ships (`standard`, `chat`, `ptc`, `minimal`, `cordis`). Each new Session mounts the registry default, `standard` unless a launch patch selects another. Live configuration reload runs as in the Web app. The `sdk` profile is unchanged and keeps composing its Agent on the Host.
@@ -101,11 +99,11 @@ Five checks keep the profile equal to the Web composition. `verify-sdk-preset-pa
 
 #### What the model sees
 
-The system prompt sections, tool names and schemas, runtime context, skill catalog and injected messages of the Desktop Agent of the selected preset, in the same order, with two differences. The Web GUI and Harness checkout context (`app:web-surface`, `harness:source`), which only a graphical Host adds, is absent. The primary runtime follows the SDK application: `workspace-dependencies` loads and the Office skills use its Python only when `DSH_PRIMARY_RUNTIME` names a runtime, where Desktop always selects its own. The comparison runs both sides without a primary runtime. A `plugin_manager` change reports `applied`, and the tools it adds or removes change from the next step. Launch patches change this like any profile patch.
+The system prompt sections, tool names and schemas, runtime context, skill catalog and injected messages of the Desktop Agent of the selected preset, in the same order, with two differences. The Web GUI and Harness checkout context (`app:web-surface`, `harness:source`), which only a graphical Host adds, is absent. The primary runtime follows the SDK application: `workspace-dependencies` loads and the Office skills use its Python only when `DSH_PRIMARY_RUNTIME` names a runtime, where Desktop always selects its own. The comparison runs both sides without a primary runtime. A `plugin_manager` change reports `applied`, and the tools it adds or removes change from the next step. Launch patches change this like any profile patch. The `chat` preset omits the [working directory line](../../context/working-directory-context/README.md#use-this-package) from runtime context. The `minimal` preset keeps it.
 
 #### Token effect
 
-That of the selected preset: `standard` and `cordis` send the full tool roster, `ptc` sends `run_code` with the generated tool SDK section, and `chat` and `minimal` send a complete persona and their few tools.
+That of the selected preset: `standard` and `cordis` send the full tool roster, `ptc` sends `run_code` with the generated tool SDK section, and `chat` and `minimal` send a complete persona and their few tools. The [Chat preset](../web-app/README.md#use-this-package) limits the SDK Agent to the same Web tools even when the Host adds other tools.
 
 #### KV Cache effect
 

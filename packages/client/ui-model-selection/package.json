@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-client-ui-model-selection",
   "description": "Model selection over the shared model catalog, Session projection, and session.selectModel",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -49,6 +49,7 @@
   "devDependencies": {
     "@coder-harness/dsh-brand": "workspace:*",
     "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-team": "workspace:*",
     "@coder-harness/dsh-api-remotes": "workspace:*",
     "@coder-harness/dsh-api-session-controller": "workspace:*",
     "@coder-harness/dsh-api-settings-controller": "workspace:*",

@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-tool-skill
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Agents can discover and load skills during a session. For every Agent in the scope where the `skill` tool is registered, model-invocable skills or incomplete discovery produce a durable catalog before the first request. The tool loads full instructions; users can invoke user-invocable skills with `/name`. Entry, model-invocability, and completeness changes append a replacement catalog. Incomplete discovery publishes confirmed skills with a warning, including when none are confirmed. Configure `catalogDescriptionMaxLength` to cap descriptions.
@@ -25,7 +23,7 @@ Agents can discover and load skills during a session. For every Agent in the sco
 <a id="use-this-package"></a>
 ## Use this package
 
-Skill discovery, catalog updates, and explicit skill invocation use the Session's current working directory, or the checkout of the execution host its calls target, such as after `change_host`: the lookup names that execution host so a provider reads project skills there while installed skills stay on the local host. While the optional `ctx.toolExecHosts` service of the [tool execution hosts plugin](../../experimental/tool-exec-host/README.md) reports that the model can switch hosts, a loaded skill's base directory names its host. While it reports that the model cannot switch hosts, the selected execution host is the agent's only machine: the catalog, the `skill` tool, and `/name` invocation keep only skills whose resources are in a directory on that host or at a URL, or that have no resource base, and the filesystem provider reads that host's home skill roots instead of this machine's.
+Skill discovery, catalog updates, and explicit skill invocation use the Session's current working directory, or the checkout of the execution host its calls target, such as after `change_host`: the lookup names that execution host so a provider reads project skills there while installed skills stay on the local host. While the optional `ctx.execHostPolicy` service of the [tool execution hosts plugin](../../experimental/exec-host-policy/README.md) reports that the model can switch hosts, a loaded skill's base directory names its host. While it reports that the model cannot switch hosts, the selected execution host is the agent's only machine: the catalog, the `skill` tool, and `/name` invocation keep only skills whose resources are in a directory on that host or at a URL, or that have no resource base, and the filesystem provider reads that host's home skill roots instead of this machine's.
 
 Mount the plugin alongside the skill registry to give agents a session skill catalog and the `skill` loader tool. It requires `ctx.agents`, `ctx.tools`, and `ctx.skills`.
 

@@ -2,6 +2,6 @@
   "meta": {
     "title": "语音输入",
     "description": "下载本地 SenseVoice 模型转写录音，也可以使用插件注册的云端识别提供方。",
-    "detail": "docs/DETAIL.zh.md"
+    "detail": "docs/DETAIL.md"
   }
 }

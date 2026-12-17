@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-tool-skill",
   "description": "Model-facing skill loading tool for the Coder-Harness",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -52,7 +52,7 @@
     "@coder-harness/dsh-session-store": "workspace:*",
     "@coder-harness/dsh-skill": "workspace:*",
     "@coder-harness/dsh-skill-filesystem": "workspace:*",
-    "@coder-harness/dsh-tool-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-policy": "workspace:*",
     "@coder-harness/dsh-tool-registry-native": "workspace:*",
     "@coder-harness/dsh-tool-testkit": "workspace:*",
     "@coder-harness/dsh-tools": "workspace:*",

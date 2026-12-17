@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-harness-dev-context",
   "description": "Model context naming the Coder-Harness checkout and Web GUI URL without letting either change the system prompt",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -51,7 +51,7 @@
     "@coder-harness/dsh-session-projection": "workspace:*",
     "@coder-harness/dsh-system-prompt": "workspace:*",
     "@coder-harness/dsh-web-app": "workspace:*",
-    "@coder-harness/dsh-tool-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-policy": "workspace:*",
     "@coder-harness/dsh-working-directory": "workspace:*"
   }
 }

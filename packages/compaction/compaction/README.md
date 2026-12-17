@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-compaction
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-compaction` lets a long session condense its older history into a single summary message, keep the recent conversation intact, and continue as if the summary had always been there — with a backend such as `dsh-compaction-basic` and the optional `/compact` command. The shadowed content stays in the session log, so replaying the session deterministically reproduces the same condensed conversation. Reach for this package when you implement a condensation backend, build something that triggers condensation, or need to recognize condensed messages — it performs no condensation itself. Choose the shipped backend when you want the feature working out of the box.
@@ -52,7 +50,7 @@ Extend the provided base class and implement three operations: one that decides 
 
 ### Recognizing condensed history
 
-Messages a backend wrote as summaries carry a stable marker, so any consumer can recognize condensed history after persistence or cloning without knowing which backend produced it. The marker is exported from the package root and from a Cordis-free subpath that client and wire programs can import.
+Messages a backend wrote as summaries carry a stable marker, so any consumer can recognize condensed history after persistence or cloning without knowing which backend produced it. Client programs import `CompactionCheckpointSource` and its `MessageSourceMap` entry from the type-only `./types` subpath; the Cordis-free `./checkpoint` subpath and the package root export the constructor and predicate for wire and host consumers.
 
 -----
 
@@ -101,7 +99,7 @@ The replacement sits inside the lock bracket, so a crash between `compaction/sta
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: abstract `CompactionEngine`, `CompactionTrigger`, `ManualCompactionError`, `ctx.compaction` merge |
-| [`src/types.ts`](src/types.ts) | `CompactionResult` and the declaration-merged `compaction/*` session events |
+| [`src/types.ts`](src/types.ts) | `CompactionCheckpointSource`, `CompactionResult`, and the declaration-merged `MessageSourceMap` / `compaction/*` session events (`./types` leaf) |
 | [`src/tool-pairing.ts`](src/tool-pairing.ts) | Per-session cut-balance cache behind the two boundary helpers |
 | [`src/checkpoint.ts`](src/checkpoint.ts) | Cordis-free checkpoint source constructor and predicate (`./checkpoint` leaf) |
 | [`src/brand.ts`](src/brand.ts) | `CompactionId` branded identity |

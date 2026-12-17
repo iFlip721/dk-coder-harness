@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-session",
   "description": "Session definitions for the Coder-Harness: types, constants, type guards, and validators; @coder-harness/dsh-session-store provides ctx.sessions",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

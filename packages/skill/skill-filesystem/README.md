@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-skill-filesystem
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Agents can use local skills from the repository, a custom directory, or the user's agent configuration: author a skill as a directory bundle with a `SKILL.md` or a flat `<name>.md` file under any scanned root, and it appears in the session catalog. The provider discovers the project, custom, and user roots, parses each skill's YAML frontmatter, and watches the directories, so new, renamed, or deleted skills reach agents without a restart. Choose it when skills live on disk — the registry (`dsh-skill`) accepts any provider, and another provider can supply skills from elsewhere.
@@ -53,7 +51,7 @@ Default roots are scanned in this provider's rank order:
 | 400 | `user-dsh` | `<dshHome>/skills` |
 | 500 | `user-agents` | `<agentsHome>/skills` |
 
-The project root is the nearest ancestor containing `.git`; without one, the current cwd is used. A lookup that names a non-local execution host reads both project roots, their bodies, and their relative resources in that execution host through `ctx.execHosts`, and their resource bases name that host, while the custom, user, and bundled roots stay on the local host; the execution host's roots are not watched, so a lookup there rediscovers them. While the optional `ctx.toolExecHosts` service reports that the model cannot switch hosts, that execution host is the agent's only machine: the same discovery run also reads its home roots `~/.dsh/skills`, without the `.system` child, and `~/.agents/skills` at the user ranks, and the lookup reads no root of the local host. The user DSH root skips its `.system` child. `includeDefaultRoots: false` omits the project and user rows plus the `$DSH_BUNDLED_SKILL_DIR` default so an isolated provider sees only its own configured roots; `bundledSkillDir` adds a bundled root at rank 600.
+The project root is the nearest ancestor containing `.git`; without one, the current cwd is used. A lookup that names a non-local execution host reads both project roots, their bodies, and their relative resources in that execution host through `ctx.execHosts`, and their resource bases name that host, while the custom, user, and bundled roots stay on the local host; the execution host's roots are not watched, so a lookup there rediscovers them. When the lookup sets `hostIsOnlyMachine`, as the skill tool does while `ctx.execHostPolicy` reports that the model cannot switch hosts, that execution host is the agent's only machine: the same discovery run also reads its home roots `~/.dsh/skills`, without the `.system` child, and `~/.agents/skills` at the user ranks, and the lookup reads no root of the local host. The user DSH root skips its `.system` child. `includeDefaultRoots: false` omits the project and user rows plus the `$DSH_BUNDLED_SKILL_DIR` default so an isolated provider sees only its own configured roots; `bundledSkillDir` adds a bundled root at rank 600.
 
 ### Mount and configure
 

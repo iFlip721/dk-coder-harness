@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-sdk-preset",
   "description": "The dsh SDK preset profile bundle: the Web agent presets over the SDK application",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -61,6 +61,7 @@
     "@coder-harness/dsh-plan-mode": "workspace:*",
     "@coder-harness/dsh-plugin-manager": "workspace:*",
     "@coder-harness/dsh-plugin-market": "workspace:*",
+    "@coder-harness/dsh-progress-updates": "workspace:*",
     "@coder-harness/dsh-skill-filesystem": "workspace:*",
     "@coder-harness/dsh-terminal": "workspace:*",
     "@coder-harness/dsh-terminal-bash": "workspace:*",
@@ -77,6 +78,7 @@
     "@coder-harness/dsh-tool-present": "workspace:*",
     "@coder-harness/dsh-tool-pwsh": "workspace:*",
     "@coder-harness/dsh-tool-pwsh-persistent": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
     "@coder-harness/dsh-tool-registry-ptc": "workspace:*",
     "@coder-harness/dsh-tool-schedule": "workspace:*",
     "@coder-harness/dsh-tool-skill": "workspace:*",
@@ -84,8 +86,7 @@
     "@coder-harness/dsh-tool-subagent-control": "workspace:*",
     "@coder-harness/dsh-tool-todo": "workspace:*",
     "@coder-harness/dsh-tool-web": "workspace:*",
-    "@coder-harness/dsh-tool-workflow": "workspace:*",
-    "@coder-harness/dsh-workflow-ptc": "workspace:*"
+    "@coder-harness/dsh-working-directory-context": "workspace:*"
   },
   "peerDependencies": {
     "@coder-harness/cordis": "workspace:~"

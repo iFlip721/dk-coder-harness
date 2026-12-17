@@ -13,6 +13,8 @@
     packages: ['@coder-harness/dsh-file-reference']
 
 - insert:
+    - id: progress-updates
+      name: '@coder-harness/dsh-progress-updates'
     - id: sdk-app-startup
       name: '@coder-harness/dsh-sdk-app'
       config:

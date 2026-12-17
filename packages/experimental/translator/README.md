@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-experimental-translator
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `ctx.translator` translates one bounded text request through Bing or Google, with optional paid native Coder-Harness Flash routes. Bing remains the default; anonymous endpoints need no login or API key. Paid translation is explicitly selected and requires an existing durable Session. This experimental package is opt-in.

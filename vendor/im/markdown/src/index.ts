@@ -22,7 +22,7 @@ import type { ModeTypes, RenderContext } from '@coder-harness/cordis-plugin-im-c
 import { type Element, h, isPhrasingContainer } from '@coder-harness/satori-element'
 import { fromMarkdown, settledMarkdown } from './convert.ts'
 
-export { fromMarkdown, settledMarkdown } from './convert.ts'
+export { fromMarkdown, fromMarkdownWithMeta, settledMarkdown, type ParsedMarkdownResult } from './convert.ts'
 
 /** Plugin name. */
 export const name = 'im-markdown'
