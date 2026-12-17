@@ -2,8 +2,6 @@
 
 Status: implemented
 
-English | [中文](2026-09-11-sandboxed-node-ptc-runtime.zh.md)
-
 ## Problem
 
 A Node worker isolates JavaScript state but does not apply the calling Session's OS sandbox policy. Model code can import filesystem and subprocess APIs directly, bypassing the tool-policy path even when nested `tools.*` calls receive the correct checks. Terminating the worker also does not establish that its child processes have stopped.
@@ -30,7 +28,7 @@ For temporary executions, program completion, timeout, cancellation and protocol
 
 ### Resource limits
 
-The default elapsed deadline is 120 seconds, capped at 600 seconds by default. Trusted service consumers may request `timeoutMs: null` to disable this timer; [workflow sandbox reuse](2026-09-13-workflow-ptc-sandbox-reuse.md) owns that caller-controlled lifetime. Omitted and numeric requests, including model-facing `run_code`, retain the numeric defaults and caps. An enabled deadline includes runtime setup and nested tool or approval waits. V8 old-generation memory, serialized outer output and control traffic have separate configured bounds. The heap limit excludes native allocations and descendant memory, and elapsed time is not a process-tree CPU budget.
+The default elapsed deadline is 120 seconds, capped at 600 seconds by default. Trusted service consumers may request `timeoutMs: null` to disable this timer. Omitted and numeric requests, including model-facing `run_code`, retain the numeric defaults and caps. An enabled deadline includes runtime setup and nested tool or approval waits. V8 old-generation memory, serialized outer output and control traffic have separate configured bounds. The heap limit excludes native allocations and descendant memory, and elapsed time is not a process-tree CPU budget.
 
 The default [in-memory execution mode](../../../../packages/ptc-runtime/ptc-runtime-node/README.md) retains disposable memory under the same file policy; [retained-process permissions](../../../../packages/ptc-runtime/ptc-runtime-node/README.md) govern policy changes and temporary escalation.
 

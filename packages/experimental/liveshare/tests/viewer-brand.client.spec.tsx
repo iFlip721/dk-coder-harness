@@ -98,10 +98,8 @@ describe('viewer brand row', () => {
     expect(link.getAttribute('title')).toContain('Coder-Harness 0.1.5-rc.2+9f2c4d1')
   })
 
-  it('renders the shipped Harness mark at the size the shell asks for', () => {
+  it('renders no mark artwork', () => {
     const { container } = render(<ViewerBrandMark size={24} />)
-    const mark = container.querySelector('svg')
-    expect(mark).not.toBeNull()
-    expect(mark?.getAttribute('width')).toBe('24')
+    expect(container.childElementCount).toBe(0)
   })
 })

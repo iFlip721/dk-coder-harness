@@ -225,7 +225,6 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@coder-harness/dsh-web-app': ['internals'],
   '@coder-harness/dsh-web-fetch-http': ['DEFAULT_USER_AGENT', 'HttpFetchProvider', 'LOCAL_FETCH_PROVIDER_ID'],
   '@coder-harness/dsh-webhook': ['WebhookDeliveryId', 'WebhookRuleId', 'WebhookSourceId'],
-  '@coder-harness/dsh-workflow-ptc': ['materializeFromRealm', 'validateMeta'],
   '@coder-harness/dsh-workspace': [
     'WorkspaceId', 'realpathNormalize', 'workspaceDomainSpec', 'workspaceDomainState', 'workspaceRecord',
   ],

@@ -61,6 +61,9 @@ importers:
       '@coder-harness/dsh-exec-host-local':
         specifier: workspace:*
         version: link:packages/experimental/exec-host-local
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:packages/experimental/exec-host-policy
       '@coder-harness/dsh-exec-host-ssh':
         specifier: workspace:*
         version: link:packages/experimental/exec-host-ssh
@@ -166,12 +169,6 @@ importers:
       '@coder-harness/dsh-timeline':
         specifier: workspace:*
         version: link:packages/experimental/timeline
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:packages/experimental/tool-exec-host
-      '@coder-harness/dsh-tool-ralph':
-        specifier: workspace:*
-        version: link:packages/experimental/tool-ralph
       '@coder-harness/dsh-tool-registry-native':
         specifier: workspace:*
         version: link:packages/core/tool-registry-native
@@ -448,9 +445,6 @@ importers:
       '@coder-harness/dsh-experimental-plugin-market-bundle':
         specifier: workspace:*
         version: link:../../packages/experimental/plugin-market-bundle
-      '@coder-harness/dsh-experimental-ralph-bundle':
-        specifier: workspace:*
-        version: link:../../packages/experimental/ralph-bundle
       '@coder-harness/dsh-experimental-session-search':
         specifier: workspace:*
         version: link:../../packages/experimental/session-search
@@ -517,6 +511,9 @@ importers:
       '@coder-harness/dsh-plugin-manager':
         specifier: workspace:*
         version: link:../../packages/boot/plugin-manager
+      '@coder-harness/dsh-progress-updates':
+        specifier: workspace:*
+        version: link:../../packages/context/progress-updates
       '@coder-harness/dsh-pwsh-local':
         specifier: workspace:*
         version: link:../../packages/shell/pwsh-local
@@ -628,18 +625,12 @@ importers:
       '@coder-harness/dsh-tool-web':
         specifier: workspace:*
         version: link:../../packages/web/tool-web
-      '@coder-harness/dsh-tool-workflow':
-        specifier: workspace:*
-        version: link:../../packages/workflow/tool-workflow
       '@coder-harness/dsh-tool-workspace-dependencies':
         specifier: workspace:*
         version: link:../../packages/skill/tool-workspace-dependencies
       '@coder-harness/dsh-web-app':
         specifier: workspace:*
         version: link:../../packages/bundle/web-app
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../../packages/workflow/workflow-ptc
       '@coder-harness/schemastery':
         specifier: link:../../vendor/schemastery
         version: link:../../vendor/schemastery
@@ -770,9 +761,6 @@ importers:
       '@coder-harness/dsh-tool-agent-team':
         specifier: workspace:*
         version: link:../../packages/team/tool-agent-team
-      '@coder-harness/dsh-tool-ralph':
-        specifier: workspace:*
-        version: link:../../packages/experimental/tool-ralph
       '@coder-harness/dsh-tool-testkit':
         specifier: workspace:*
         version: link:../../packages/test-support/tool-testkit
@@ -1595,6 +1583,9 @@ importers:
       '@coder-harness/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
+      '@coder-harness/dsh-session-data':
+        specifier: workspace:*
+        version: link:../../core/session-data
       '@coder-harness/dsh-session-data-persisted':
         specifier: workspace:*
         version: link:../../session/session-data-persisted
@@ -2614,9 +2605,6 @@ importers:
       '@coder-harness/dsh-tool-web':
         specifier: workspace:*
         version: link:../../web/tool-web
-      '@coder-harness/dsh-tool-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/tool-workflow
       '@coder-harness/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools
@@ -2641,9 +2629,6 @@ importers:
       '@coder-harness/dsh-web-fetch-http':
         specifier: workspace:*
         version: link:../../web/web-fetch-http
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../../workflow/workflow-ptc
       '@coder-harness/dsh-working-directory':
         specifier: workspace:*
         version: link:../../session/working-directory
@@ -2763,6 +2748,9 @@ importers:
       '@coder-harness/dsh-plugin-recommendations':
         specifier: workspace:*
         version: link:../../extensions/plugin-recommendations
+      '@coder-harness/dsh-progress-updates':
+        specifier: workspace:*
+        version: link:../../context/progress-updates
       '@coder-harness/dsh-schedule':
         specifier: workspace:*
         version: link:../../schedule/schedule
@@ -2951,6 +2939,9 @@ importers:
       '@coder-harness/dsh-plugin-market':
         specifier: workspace:*
         version: link:../../boot/plugin-market
+      '@coder-harness/dsh-progress-updates':
+        specifier: workspace:*
+        version: link:../../context/progress-updates
       '@coder-harness/dsh-skill-filesystem':
         specifier: workspace:*
         version: link:../../skill/skill-filesystem
@@ -2999,6 +2990,9 @@ importers:
       '@coder-harness/dsh-tool-pwsh-persistent':
         specifier: workspace:*
         version: link:../../shell/tool-pwsh-persistent
+      '@coder-harness/dsh-tool-registry-native':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-native
       '@coder-harness/dsh-tool-registry-ptc':
         specifier: workspace:*
         version: link:../../core/tool-registry-ptc
@@ -3020,12 +3014,9 @@ importers:
       '@coder-harness/dsh-tool-web':
         specifier: workspace:*
         version: link:../../web/tool-web
-      '@coder-harness/dsh-tool-workflow':
+      '@coder-harness/dsh-working-directory-context':
         specifier: workspace:*
-        version: link:../../workflow/tool-workflow
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../../workflow/workflow-ptc
+        version: link:../../context/working-directory-context
     devDependencies:
       '@coder-harness/cordis':
         specifier: workspace:~
@@ -3123,9 +3114,6 @@ importers:
       '@coder-harness/dsh-client-ui-attachment':
         specifier: workspace:*
         version: link:../../client/ui-attachment
-      '@coder-harness/dsh-client-ui-brand-official':
-        specifier: workspace:*
-        version: link:../../client/ui-brand-official
       '@coder-harness/dsh-client-ui-chat':
         specifier: workspace:*
         version: link:../../client/ui-chat
@@ -3297,9 +3285,6 @@ importers:
       '@coder-harness/dsh-client-ui-user-questions':
         specifier: workspace:*
         version: link:../../client/ui-user-questions
-      '@coder-harness/dsh-client-ui-workflow-run':
-        specifier: workspace:*
-        version: link:../../client/ui-workflow-run
       '@coder-harness/dsh-client-ui-workspace':
         specifier: workspace:*
         version: link:../../client/ui-workspace
@@ -3414,6 +3399,9 @@ importers:
       '@coder-harness/dsh-plugin-recommendations':
         specifier: workspace:*
         version: link:../../extensions/plugin-recommendations
+      '@coder-harness/dsh-progress-updates':
+        specifier: workspace:*
+        version: link:../../context/progress-updates
       '@coder-harness/dsh-schedule':
         specifier: workspace:*
         version: link:../../schedule/schedule
@@ -3486,6 +3474,9 @@ importers:
       '@coder-harness/dsh-tool-pwsh-persistent':
         specifier: workspace:*
         version: link:../../shell/tool-pwsh-persistent
+      '@coder-harness/dsh-tool-registry-native':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-native
       '@coder-harness/dsh-tool-registry-ptc':
         specifier: workspace:*
         version: link:../../core/tool-registry-ptc
@@ -3510,18 +3501,15 @@ importers:
       '@coder-harness/dsh-tool-web':
         specifier: workspace:*
         version: link:../../web/tool-web
-      '@coder-harness/dsh-tool-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/tool-workflow
       '@coder-harness/dsh-tool-workspace-dependencies':
         specifier: workspace:*
         version: link:../../skill/tool-workspace-dependencies
       '@coder-harness/dsh-web-frontend':
         specifier: workspace:*
         version: link:../../../apps/web
-      '@coder-harness/dsh-workflow-ptc':
+      '@coder-harness/dsh-working-directory-context':
         specifier: workspace:*
-        version: link:../../workflow/workflow-ptc
+        version: link:../../context/working-directory-context
       '@coder-harness/dsh-workspace':
         specifier: workspace:*
         version: link:../../workspace/workspace
@@ -3589,9 +3577,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-registry-native':
-        specifier: workspace:*
-        version: link:../../core/tool-registry-native
       '@coder-harness/dsh-tool-testkit':
         specifier: workspace:*
         version: link:../../test-support/tool-testkit
@@ -4277,42 +4262,6 @@ importers:
       clsx:
         specifier: ^2.0.0
         version: 2.1.1
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-
-  packages/client/ui-brand-official:
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/dsh-client-test-runtime':
-        specifier: workspace:*
-        version: link:../../test-support/client-runtime
-      '@coder-harness/dsh-client-ui-conversation':
-        specifier: workspace:*
-        version: link:../ui-conversation
-      '@coder-harness/dsh-client-ui-primitives':
-        specifier: workspace:*
-        version: link:../ui-primitives
-      '@coder-harness/dsh-client-ui-renderer':
-        specifier: workspace:*
-        version: link:../ui-renderer
-      '@coder-harness/dsh-client-ui-sidebar':
-        specifier: workspace:*
-        version: link:../ui-sidebar
-      '@coder-harness/dsh-client-ui-slots':
-        specifier: workspace:*
-        version: link:../ui-slots
-      '@coder-harness/dsh-client-ui-theme':
-        specifier: workspace:*
-        version: link:../ui-theme
-      '@testing-library/react':
-        specifier: ^16.3.3
-        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -5446,6 +5395,9 @@ importers:
       '@coder-harness/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
+      '@coder-harness/dsh-agent-team':
+        specifier: workspace:*
+        version: link:../../team/agent-team
       '@coder-harness/dsh-api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
@@ -5786,6 +5738,9 @@ importers:
       '@coder-harness/dsh-client-ui-renderer':
         specifier: workspace:*
         version: link:../ui-renderer
+      '@coder-harness/dsh-client-ui-responsive':
+        specifier: workspace:*
+        version: link:../ui-responsive
       '@coder-harness/dsh-client-ui-settings':
         specifier: workspace:*
         version: link:../ui-settings
@@ -5795,6 +5750,9 @@ importers:
       '@coder-harness/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../ui-slots
+      '@coder-harness/dsh-client-ui-theme':
+        specifier: workspace:*
+        version: link:../ui-theme
       '@coder-harness/dsh-official-bundles':
         specifier: workspace:*
         version: link:../../util/official-bundles
@@ -7762,60 +7720,6 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
-  packages/client/ui-workflow-run:
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/dsh-api-session-controller':
-        specifier: workspace:*
-        version: link:../../api/session-controller
-      '@coder-harness/dsh-client-locale':
-        specifier: workspace:*
-        version: link:../locale
-      '@coder-harness/dsh-client-store':
-        specifier: workspace:*
-        version: link:../store
-      '@coder-harness/dsh-client-test-runtime':
-        specifier: workspace:*
-        version: link:../../test-support/client-runtime
-      '@coder-harness/dsh-client-ui-chat':
-        specifier: workspace:*
-        version: link:../ui-chat
-      '@coder-harness/dsh-client-ui-conversation':
-        specifier: workspace:*
-        version: link:../ui-conversation
-      '@coder-harness/dsh-client-ui-primitives':
-        specifier: workspace:*
-        version: link:../ui-primitives
-      '@coder-harness/dsh-client-ui-renderer':
-        specifier: workspace:*
-        version: link:../ui-renderer
-      '@coder-harness/dsh-client-ui-session':
-        specifier: workspace:*
-        version: link:../ui-session
-      '@coder-harness/dsh-client-ui-session-status':
-        specifier: workspace:*
-        version: link:../ui-session-status
-      '@coder-harness/dsh-client-ui-slots':
-        specifier: workspace:*
-        version: link:../ui-slots
-      '@coder-harness/dsh-client-ui-workspace':
-        specifier: workspace:*
-        version: link:../ui-workspace
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@coder-harness/dsh-tool-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/tool-workflow
-      '@coder-harness/dsh-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/workflow
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-
   packages/client/ui-workspace:
     dependencies:
       '@coder-harness/schemastery':
@@ -8516,9 +8420,18 @@ importers:
       '@coder-harness/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
+      '@coder-harness/dsh-app-cast':
+        specifier: workspace:*
+        version: link:../app-cast
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@coder-harness/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
       '@coder-harness/dsh-cua':
         specifier: workspace:*
         version: link:../cua
@@ -8531,6 +8444,15 @@ importers:
       '@coder-harness/dsh-subprocess':
         specifier: workspace:*
         version: link:../../subprocess/subprocess
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/computer-use/cua-macos:
     dependencies:
@@ -8923,6 +8845,9 @@ importers:
       '@coder-harness/dsh-client-ui-connector-account':
         specifier: workspace:*
         version: link:../../client/ui-connector-account
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-package-manifest':
         specifier: workspace:*
         version: link:../../util/package-manifest
@@ -8938,9 +8863,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-working-directory':
         specifier: workspace:*
         version: link:../../session/working-directory
@@ -9307,6 +9229,9 @@ importers:
       '@coder-harness/dsh-exec-host':
         specifier: workspace:*
         version: link:../../experimental/exec-host
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-fs':
         specifier: workspace:*
         version: link:../../fs/fs
@@ -9334,9 +9259,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-tool-fs':
         specifier: workspace:*
         version: link:../../fs/tool-fs
@@ -9370,6 +9292,9 @@ importers:
       '@coder-harness/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
     devDependencies:
       '@coder-harness/cordis':
         specifier: workspace:~
@@ -9383,6 +9308,12 @@ importers:
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-error':
+        specifier: workspace:*
+        version: link:../../util/error
+      '@coder-harness/dsh-exec-host':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host
       '@coder-harness/dsh-file-reference':
         specifier: workspace:*
         version: link:../file-reference
@@ -9432,6 +9363,9 @@ importers:
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
@@ -9444,9 +9378,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-web-app':
         specifier: workspace:*
         version: link:../../bundle/web-app
@@ -9493,6 +9424,21 @@ importers:
       '@coder-harness/dsh-tools':
         specifier: workspace:*
         version: link:../../core/tools
+
+  packages/context/progress-updates:
+    devDependencies:
+      '@coder-harness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@coder-harness/dsh-session-data-persisted':
+        specifier: workspace:*
+        version: link:../../session/session-data-persisted
+      '@coder-harness/dsh-session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@coder-harness/dsh-system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
 
   packages/context/session-reference:
     dependencies:
@@ -9714,6 +9660,10 @@ importers:
         version: link:../../core/system-prompt
 
   packages/context/working-directory-context:
+    dependencies:
+      '@coder-harness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
     devDependencies:
       '@coder-harness/cordis':
         specifier: workspace:~
@@ -9736,12 +9686,18 @@ importers:
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-fs-local':
         specifier: workspace:*
         version: link:../../fs/fs-local
       '@coder-harness/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
+      '@coder-harness/dsh-scope':
+        specifier: workspace:*
+        version: link:../../core/scope
       '@coder-harness/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
@@ -9757,9 +9713,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-tool-registry-native':
         specifier: workspace:*
         version: link:../../core/tool-registry-native
@@ -10094,6 +10047,10 @@ importers:
         version: link:../session-store
 
   packages/core/tool-registry-native:
+    dependencies:
+      '@coder-harness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
     devDependencies:
       '@coder-harness/cordis':
         specifier: workspace:~
@@ -11316,9 +11273,15 @@ importers:
 
   packages/experimental/client-ui-exec-host:
     dependencies:
+      '@coder-harness/dsh-atomic-write':
+        specifier: workspace:*
+        version: link:../../util/atomic-write
       '@coder-harness/dsh-exec-host':
         specifier: workspace:*
         version: link:../exec-host
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../exec-host-policy
       '@coder-harness/dsh-exec-host-ssh':
         specifier: workspace:*
         version: link:../exec-host-ssh
@@ -11328,12 +11291,12 @@ importers:
       '@coder-harness/dsh-fs-exec-host':
         specifier: workspace:*
         version: link:../../fs/fs-exec-host
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../tool-exec-host
       '@coder-harness/dsh-typert-protocol':
         specifier: workspace:*
         version: link:../../typert/protocol
+      '@coder-harness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -11341,9 +11304,15 @@ importers:
       '@coder-harness/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@coder-harness/dsh-agent':
+        specifier: workspace:*
+        version: link:../../core/agent
       '@coder-harness/dsh-agent-loop-testkit':
         specifier: workspace:*
         version: link:../../test-support/agent-loop-testkit
+      '@coder-harness/dsh-api-gateway':
+        specifier: workspace:*
+        version: link:../../api/gateway
       '@coder-harness/dsh-api-remotes':
         specifier: workspace:*
         version: link:../../api/remotes
@@ -11374,6 +11343,9 @@ importers:
       '@coder-harness/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@coder-harness/dsh-client-ui-workspace':
+        specifier: workspace:*
+        version: link:../../client/ui-workspace
       '@coder-harness/dsh-error':
         specifier: workspace:*
         version: link:../../util/error
@@ -11389,6 +11361,9 @@ importers:
       '@coder-harness/dsh-session-data-persisted':
         specifier: workspace:*
         version: link:../../session/session-data-persisted
+      '@coder-harness/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../util/values
       '@coder-harness/dsh-working-directory':
         specifier: workspace:*
         version: link:../../session/working-directory
@@ -12341,6 +12316,136 @@ importers:
         specifier: workspace:*
         version: link:../../subprocess/subprocess-local
 
+  packages/experimental/exec-host-policy:
+    dependencies:
+      '@coder-harness/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
+      '@coder-harness/dsh-session-store':
+        specifier: workspace:*
+        version: link:../../core/session-store
+      '@coder-harness/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+    devDependencies:
+      '@coder-harness/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@coder-harness/cordis-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@coder-harness/cordis-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@coder-harness/dsh-agent':
+        specifier: workspace:*
+        version: link:../../core/agent
+      '@coder-harness/dsh-agent-loop-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/agent-loop-testkit
+      '@coder-harness/dsh-attachment-local':
+        specifier: workspace:*
+        version: link:../../attachment/attachment-local
+      '@coder-harness/dsh-bash-local':
+        specifier: workspace:*
+        version: link:../../shell/bash-local
+      '@coder-harness/dsh-exec-host':
+        specifier: workspace:*
+        version: link:../exec-host
+      '@coder-harness/dsh-exec-host-local':
+        specifier: workspace:*
+        version: link:../exec-host-local
+      '@coder-harness/dsh-experimental-worktree':
+        specifier: workspace:*
+        version: link:../worktree
+      '@coder-harness/dsh-fs':
+        specifier: workspace:*
+        version: link:../../fs/fs
+      '@coder-harness/dsh-fs-local':
+        specifier: workspace:*
+        version: link:../../fs/fs-local
+      '@coder-harness/dsh-fs-observation-policy':
+        specifier: workspace:*
+        version: link:../../fs/fs-observation-policy
+      '@coder-harness/dsh-jobs-local':
+        specifier: workspace:*
+        version: link:../../jobs/jobs-local
+      '@coder-harness/dsh-llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@coder-harness/dsh-loader-smoke':
+        specifier: workspace:*
+        version: link:../../test-support/loader-smoke
+      '@coder-harness/dsh-ptc-runtime':
+        specifier: workspace:*
+        version: link:../../ptc-runtime/ptc-runtime
+      '@coder-harness/dsh-sandbox':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox
+      '@coder-harness/dsh-sandbox-local':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-local
+      '@coder-harness/dsh-sandbox-policy':
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox-policy
+      '@coder-harness/dsh-scope':
+        specifier: workspace:*
+        version: link:../../core/scope
+      '@coder-harness/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
+      '@coder-harness/dsh-session-data-persisted':
+        specifier: workspace:*
+        version: link:../../session/session-data-persisted
+      '@coder-harness/dsh-session-projection':
+        specifier: workspace:*
+        version: link:../../session/session-projection
+      '@coder-harness/dsh-shell-env':
+        specifier: workspace:*
+        version: link:../../shell/shell-env
+      '@coder-harness/dsh-subprocess':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess
+      '@coder-harness/dsh-subprocess-local':
+        specifier: workspace:*
+        version: link:../../subprocess/subprocess-local
+      '@coder-harness/dsh-system-prompt':
+        specifier: workspace:*
+        version: link:../../core/system-prompt
+      '@coder-harness/dsh-tool-bash':
+        specifier: workspace:*
+        version: link:../../shell/tool-bash
+      '@coder-harness/dsh-tool-fs':
+        specifier: workspace:*
+        version: link:../../fs/tool-fs
+      '@coder-harness/dsh-tool-fs-search':
+        specifier: workspace:*
+        version: link:../../fs/tool-fs-search
+      '@coder-harness/dsh-tool-jobs':
+        specifier: workspace:*
+        version: link:../../jobs/tool-jobs
+      '@coder-harness/dsh-tool-registry-native':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-native
+      '@coder-harness/dsh-tool-registry-ptc':
+        specifier: workspace:*
+        version: link:../../core/tool-registry-ptc
+      '@coder-harness/dsh-tool-testkit':
+        specifier: workspace:*
+        version: link:../../test-support/tool-testkit
+      '@coder-harness/dsh-tools':
+        specifier: workspace:*
+        version: link:../../core/tools
+      '@coder-harness/dsh-working-directory':
+        specifier: workspace:*
+        version: link:../../session/working-directory
+      '@coder-harness/dsh-working-directory-context':
+        specifier: workspace:*
+        version: link:../../context/working-directory-context
+
   packages/experimental/exec-host-ssh:
     dependencies:
       '@coder-harness/dsh-home-paths':
@@ -12820,6 +12925,9 @@ importers:
 
   packages/experimental/im:
     dependencies:
+      '@coder-harness/cordis-plugin-im-markdown':
+        specifier: workspace:~
+        version: link:../../../vendor/im/markdown
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
@@ -13439,9 +13547,6 @@ importers:
       '@coder-harness/dsh-client-ui-attachment':
         specifier: workspace:*
         version: link:../../client/ui-attachment
-      '@coder-harness/dsh-client-ui-brand-official':
-        specifier: workspace:*
-        version: link:../../client/ui-brand-official
       '@coder-harness/dsh-client-ui-chat':
         specifier: workspace:*
         version: link:../../client/ui-chat
@@ -13517,9 +13622,6 @@ importers:
       '@coder-harness/dsh-client-ui-user-questions':
         specifier: workspace:*
         version: link:../../client/ui-user-questions
-      '@coder-harness/dsh-client-ui-workflow-run':
-        specifier: workspace:*
-        version: link:../../client/ui-workflow-run
       '@coder-harness/dsh-client-ui-workspace':
         specifier: workspace:*
         version: link:../../client/ui-workspace
@@ -13679,19 +13781,6 @@ importers:
       '@coder-harness/dsh-plugin-market':
         specifier: workspace:*
         version: link:../../boot/plugin-market
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-
-  packages/experimental/ralph-bundle:
-    dependencies:
-      '@coder-harness/dsh-tool-ralph':
-        specifier: workspace:*
-        version: link:../tool-ralph
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../../workflow/workflow-ptc
     devDependencies:
       '@coder-harness/cordis':
         specifier: workspace:~
@@ -14425,203 +14514,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-
-  packages/experimental/tool-exec-host:
-    dependencies:
-      '@coder-harness/dsh-brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@coder-harness/dsh-session-store':
-        specifier: workspace:*
-        version: link:../../core/session-store
-      '@coder-harness/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-      zod:
-        specifier: 4.6.6
-        version: 4.6.6
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/cordis-plugin-include':
-        specifier: workspace:~
-        version: link:../../../vendor/include
-      '@coder-harness/cordis-plugin-loader':
-        specifier: workspace:~
-        version: link:../../../vendor/loader
-      '@coder-harness/dsh-agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@coder-harness/dsh-agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@coder-harness/dsh-attachment-local':
-        specifier: workspace:*
-        version: link:../../attachment/attachment-local
-      '@coder-harness/dsh-bash-local':
-        specifier: workspace:*
-        version: link:../../shell/bash-local
-      '@coder-harness/dsh-exec-host':
-        specifier: workspace:*
-        version: link:../exec-host
-      '@coder-harness/dsh-exec-host-local':
-        specifier: workspace:*
-        version: link:../exec-host-local
-      '@coder-harness/dsh-experimental-worktree':
-        specifier: workspace:*
-        version: link:../worktree
-      '@coder-harness/dsh-fs':
-        specifier: workspace:*
-        version: link:../../fs/fs
-      '@coder-harness/dsh-fs-local':
-        specifier: workspace:*
-        version: link:../../fs/fs-local
-      '@coder-harness/dsh-fs-observation-policy':
-        specifier: workspace:*
-        version: link:../../fs/fs-observation-policy
-      '@coder-harness/dsh-jobs-local':
-        specifier: workspace:*
-        version: link:../../jobs/jobs-local
-      '@coder-harness/dsh-llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@coder-harness/dsh-loader-smoke':
-        specifier: workspace:*
-        version: link:../../test-support/loader-smoke
-      '@coder-harness/dsh-ptc-runtime':
-        specifier: workspace:*
-        version: link:../../ptc-runtime/ptc-runtime
-      '@coder-harness/dsh-sandbox':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox
-      '@coder-harness/dsh-sandbox-local':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-local
-      '@coder-harness/dsh-sandbox-policy':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-policy
-      '@coder-harness/dsh-scope':
-        specifier: workspace:*
-        version: link:../../core/scope
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@coder-harness/dsh-session-data-persisted':
-        specifier: workspace:*
-        version: link:../../session/session-data-persisted
-      '@coder-harness/dsh-session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@coder-harness/dsh-shell-env':
-        specifier: workspace:*
-        version: link:../../shell/shell-env
-      '@coder-harness/dsh-subprocess':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess
-      '@coder-harness/dsh-subprocess-local':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess-local
-      '@coder-harness/dsh-system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-bash':
-        specifier: workspace:*
-        version: link:../../shell/tool-bash
-      '@coder-harness/dsh-tool-fs':
-        specifier: workspace:*
-        version: link:../../fs/tool-fs
-      '@coder-harness/dsh-tool-fs-search':
-        specifier: workspace:*
-        version: link:../../fs/tool-fs-search
-      '@coder-harness/dsh-tool-jobs':
-        specifier: workspace:*
-        version: link:../../jobs/tool-jobs
-      '@coder-harness/dsh-tool-registry-native':
-        specifier: workspace:*
-        version: link:../../core/tool-registry-native
-      '@coder-harness/dsh-tool-registry-ptc':
-        specifier: workspace:*
-        version: link:../../core/tool-registry-ptc
-      '@coder-harness/dsh-tool-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/tool-testkit
-      '@coder-harness/dsh-tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@coder-harness/dsh-working-directory':
-        specifier: workspace:*
-        version: link:../../session/working-directory
-      '@coder-harness/dsh-working-directory-context':
-        specifier: workspace:*
-        version: link:../../context/working-directory-context
-
-  packages/experimental/tool-ralph:
-    dependencies:
-      '@coder-harness/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/cordis-plugin-loader':
-        specifier: workspace:~
-        version: link:../../../vendor/loader
-      '@coder-harness/dsh-agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@coder-harness/dsh-agent-loop':
-        specifier: workspace:*
-        version: link:../../core/agent-loop
-      '@coder-harness/dsh-agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@coder-harness/dsh-brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@coder-harness/dsh-error':
-        specifier: workspace:*
-        version: link:../../util/error
-      '@coder-harness/dsh-llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@coder-harness/dsh-session-data-persisted':
-        specifier: workspace:*
-        version: link:../../session/session-data-persisted
-      '@coder-harness/dsh-session-persistence-jsonl':
-        specifier: workspace:*
-        version: link:../../session/session-persistence-jsonl
-      '@coder-harness/dsh-session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@coder-harness/dsh-subagent':
-        specifier: workspace:*
-        version: link:../../subagent/subagent
-      '@coder-harness/dsh-subagent-spawn-in-process':
-        specifier: workspace:*
-        version: link:../../subagent/subagent-spawn-in-process
-      '@coder-harness/dsh-system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-registry-native':
-        specifier: workspace:*
-        version: link:../../core/tool-registry-native
-      '@coder-harness/dsh-tool-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/tool-testkit
-      '@coder-harness/dsh-tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@coder-harness/dsh-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/workflow
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../../workflow/workflow-ptc
 
   packages/experimental/tool-session-query:
     dependencies:
@@ -18061,6 +17953,9 @@ importers:
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-fs-local':
         specifier: workspace:*
         version: link:../../fs/fs-local
@@ -18082,9 +17977,6 @@ importers:
       '@coder-harness/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-user-approval':
         specifier: workspace:*
         version: link:../../interaction/user-approval
@@ -20152,9 +20044,6 @@ importers:
       '@coder-harness/dsh-skill':
         specifier: workspace:*
         version: link:../skill
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
 
   packages/skill/skill-office:
     dependencies:
@@ -20214,6 +20103,9 @@ importers:
       '@coder-harness/dsh-brand':
         specifier: workspace:*
         version: link:../../util/brand
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
@@ -20235,9 +20127,6 @@ importers:
       '@coder-harness/dsh-skill-filesystem':
         specifier: workspace:*
         version: link:../skill-filesystem
-      '@coder-harness/dsh-tool-exec-host':
-        specifier: workspace:*
-        version: link:../../experimental/tool-exec-host
       '@coder-harness/dsh-tool-registry-native':
         specifier: workspace:*
         version: link:../../core/tool-registry-native
@@ -20769,6 +20658,12 @@ importers:
       '@coder-harness/dsh-error':
         specifier: workspace:*
         version: link:../../util/error
+      '@coder-harness/dsh-exec-host':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host
+      '@coder-harness/dsh-exec-host-policy':
+        specifier: workspace:*
+        version: link:../../experimental/exec-host-policy
       '@coder-harness/dsh-fs-sandbox':
         specifier: workspace:*
         version: link:../../fs/fs-sandbox
@@ -21657,6 +21552,9 @@ importers:
       '@coder-harness/dsh-ptc-runtime':
         specifier: workspace:*
         version: link:../../ptc-runtime/ptc-runtime
+      '@coder-harness/dsh-scope':
+        specifier: workspace:*
+        version: link:../../core/scope
       '@coder-harness/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
@@ -22501,179 +22399,6 @@ importers:
       '@coder-harness/dsh-web':
         specifier: workspace:*
         version: link:../web
-
-  packages/workflow/tool-workflow:
-    dependencies:
-      '@coder-harness/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/dsh-agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@coder-harness/dsh-agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@coder-harness/dsh-brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@coder-harness/dsh-jobs':
-        specifier: workspace:*
-        version: link:../../jobs/jobs
-      '@coder-harness/dsh-jobs-local':
-        specifier: workspace:*
-        version: link:../../jobs/jobs-local
-      '@coder-harness/dsh-llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@coder-harness/dsh-session-data-persisted':
-        specifier: workspace:*
-        version: link:../../session/session-data-persisted
-      '@coder-harness/dsh-session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@coder-harness/dsh-session-store':
-        specifier: workspace:*
-        version: link:../../core/session-store
-      '@coder-harness/dsh-subagent':
-        specifier: workspace:*
-        version: link:../../subagent/subagent
-      '@coder-harness/dsh-system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@coder-harness/dsh-tool-jobs':
-        specifier: workspace:*
-        version: link:../../jobs/tool-jobs
-      '@coder-harness/dsh-tool-registry-native':
-        specifier: workspace:*
-        version: link:../../core/tool-registry-native
-      '@coder-harness/dsh-tool-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/tool-testkit
-      '@coder-harness/dsh-tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@coder-harness/dsh-workflow':
-        specifier: workspace:*
-        version: link:../workflow
-      '@coder-harness/dsh-workflow-ptc':
-        specifier: workspace:*
-        version: link:../workflow-ptc
-
-  packages/workflow/workflow:
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/dsh-agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@coder-harness/dsh-brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@coder-harness/dsh-llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-
-  packages/workflow/workflow-ptc:
-    dependencies:
-      '@coder-harness/dsh-brand':
-        specifier: workspace:*
-        version: link:../../util/brand
-      '@coder-harness/dsh-util-values':
-        specifier: workspace:*
-        version: link:../../util/values
-      '@coder-harness/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@coder-harness/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-      '@coder-harness/dsh-agent':
-        specifier: workspace:*
-        version: link:../../core/agent
-      '@coder-harness/dsh-agent-loop':
-        specifier: workspace:*
-        version: link:../../core/agent-loop
-      '@coder-harness/dsh-agent-loop-testkit':
-        specifier: workspace:*
-        version: link:../../test-support/agent-loop-testkit
-      '@coder-harness/dsh-fs':
-        specifier: workspace:*
-        version: link:../../fs/fs
-      '@coder-harness/dsh-fs-local':
-        specifier: workspace:*
-        version: link:../../fs/fs-local
-      '@coder-harness/dsh-http-proxy':
-        specifier: workspace:*
-        version: link:../../util/http-proxy
-      '@coder-harness/dsh-llm':
-        specifier: workspace:*
-        version: link:../../llm/llm
-      '@coder-harness/dsh-ptc-runtime':
-        specifier: workspace:*
-        version: link:../../ptc-runtime/ptc-runtime
-      '@coder-harness/dsh-ptc-runtime-node':
-        specifier: workspace:*
-        version: link:../../ptc-runtime/ptc-runtime-node
-      '@coder-harness/dsh-sandbox':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox
-      '@coder-harness/dsh-sandbox-local':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-local
-      '@coder-harness/dsh-sandbox-policy':
-        specifier: workspace:*
-        version: link:../../sandbox/sandbox-policy
-      '@coder-harness/dsh-session':
-        specifier: workspace:*
-        version: link:../../core/session
-      '@coder-harness/dsh-session-data-persisted':
-        specifier: workspace:*
-        version: link:../../session/session-data-persisted
-      '@coder-harness/dsh-session-persistence-jsonl':
-        specifier: workspace:*
-        version: link:../../session/session-persistence-jsonl
-      '@coder-harness/dsh-session-projection':
-        specifier: workspace:*
-        version: link:../../session/session-projection
-      '@coder-harness/dsh-session-store':
-        specifier: workspace:*
-        version: link:../../core/session-store
-      '@coder-harness/dsh-subagent':
-        specifier: workspace:*
-        version: link:../../subagent/subagent
-      '@coder-harness/dsh-subagent-spawn-in-process':
-        specifier: workspace:*
-        version: link:../../subagent/subagent-spawn-in-process
-      '@coder-harness/dsh-subprocess':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess
-      '@coder-harness/dsh-subprocess-local':
-        specifier: workspace:*
-        version: link:../../subprocess/subprocess-local
-      '@coder-harness/dsh-system-prompt':
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-      '@coder-harness/dsh-tools':
-        specifier: workspace:*
-        version: link:../../core/tools
-      '@coder-harness/dsh-workflow':
-        specifier: workspace:*
-        version: link:../workflow
-      '@coder-harness/dsh-working-directory':
-        specifier: workspace:*
-        version: link:../../session/working-directory
 
   packages/workspace/workspace:
     dependencies:

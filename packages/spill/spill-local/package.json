@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-spill-local",
   "description": "Local-filesystem implementation of the Coder-Harness spill storage seam (private session-scoped files)",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-cli-account
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 CLI app plugins such as Feishu and WeCom register their vendor CLI and its account once with `ctx.cliAccounts`. The model then reads the CLI's absolute path in runtime context, and the Plugins page shows the account with the plugin's own text. The Service runs the plugin's account operations one at a time, gives each command a deadline and an output limit, and passes authorization links to the page only from the hosts the plugin trusts. Each plugin keeps its own commands, parsing, and account states. The base bundle loads the Service, which does nothing until a plugin registers.
@@ -159,7 +157,7 @@ The Service owns each registration's lifetime and the plugin owns the meaning of
 
 #### What the model sees
 
-One required runtime-context entry, at context order 220, for each plugin registered with `ctx.cliAccounts` whose `prepare` is absent or whose `prepare.ready()` returns true; it stays when optional runtime context is off. An Agent whose only machine is a selected execution host, because `ctx.toolExecHosts` reports that the model cannot switch hosts, receives no entry: the CLI is on this machine. The second line appears only with `cli.scripts`. The placeholders come from the registration's `cli`. Outside Windows the quoted values are JSON strings; on Windows they are PowerShell single-quoted strings, in which a single quote is doubled. While no plugin is registered, the Service adds nothing to a model request.
+One required runtime-context entry, at context order 220, for each plugin registered with `ctx.cliAccounts` whose `prepare` is absent or whose `prepare.ready()` returns true; it stays when optional runtime context is off. An Agent whose only machine is a selected execution host, because `ctx.execHostPolicy` reports that the model cannot switch hosts, receives no entry: the CLI is on this machine. The second line appears only with `cli.scripts`. The placeholders come from the registration's `cli`. Outside Windows the quoted values are JSON strings; on Windows they are PowerShell single-quoted strings, in which a single quote is doubled. While no plugin is registered, the Service adds nothing to a model request.
 
 ##### Runtime-context entry
 

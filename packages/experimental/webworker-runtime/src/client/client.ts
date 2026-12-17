@@ -7,7 +7,7 @@
  */
 
 import { packageAssetResolver } from '../package-assets.ts'
-import type { IndexInjection } from '@coder-harness/dsh-host-webserver'
+import type { IndexInjection } from '@coder-harness/dsh-host-webserver/types'
 import type {
   TunnelAbortFrame as AbortFrame,
   TunnelOutboundFrame as ResponseFrame,

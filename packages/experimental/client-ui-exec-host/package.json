@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-client-ui-exec-host",
-  "description": "New Session option that chooses the execution host and directory the Session's tool calls run on",
-  "version": "0.3.0-rc.2",
+  "description": "Workspaces of folders on registered execution hosts, whose Sessions run their tool calls there",
+  "version": "0.3.0-rc.4",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"
@@ -62,12 +62,14 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@coder-harness/dsh-atomic-write": "workspace:*",
     "@coder-harness/dsh-exec-host": "workspace:*",
     "@coder-harness/dsh-exec-host-ssh": "workspace:*",
     "@coder-harness/dsh-exec-host-ssh-config": "workspace:*",
     "@coder-harness/dsh-fs-exec-host": "workspace:*",
-    "@coder-harness/dsh-tool-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-policy": "workspace:*",
     "@coder-harness/dsh-typert-protocol": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
     "zod": "4.6.6"
   },
   "peerDependencies": {
@@ -76,6 +78,8 @@
   },
   "devDependencies": {
     "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-api-gateway": "workspace:*",
     "@coder-harness/dsh-api-remotes": "workspace:*",
     "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
     "@coder-harness/dsh-client-locale": "workspace:*",
@@ -87,11 +91,13 @@
     "@coder-harness/dsh-client-ui-renderer": "workspace:*",
     "@coder-harness/dsh-client-ui-session-panel": "workspace:*",
     "@coder-harness/dsh-client-ui-slots": "workspace:*",
+    "@coder-harness/dsh-client-ui-workspace": "workspace:*",
     "@coder-harness/dsh-error": "workspace:*",
     "@coder-harness/dsh-fs": "workspace:*",
     "@coder-harness/dsh-fs-local": "workspace:*",
     "@coder-harness/dsh-session": "workspace:*",
     "@coder-harness/dsh-session-data-persisted": "workspace:*",
+    "@coder-harness/dsh-util-values": "workspace:*",
     "@coder-harness/dsh-working-directory": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "react": "^19.3.1",
@@ -107,7 +113,8 @@
         "@coder-harness/dsh-client-locale",
         "@coder-harness/dsh-client-ui-conversation",
         "@coder-harness/dsh-client-ui-primitives",
-        "@coder-harness/dsh-client-ui-session-panel"
+        "@coder-harness/dsh-client-ui-session-panel",
+        "@coder-harness/dsh-client-ui-workspace"
       ],
       "platform": "web"
     }

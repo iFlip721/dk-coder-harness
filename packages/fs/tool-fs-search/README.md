@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-tool-fs-search
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Use `dsh-tool-fs-search` to give models `glob` file discovery and `grep` content search over a local workspace. Searches need no host `rg` installation or filesystem provider, return workdir-relative results, and include hidden and ignored files while excluding VCS metadata. Configurable caps bound inline output; with an optional spill store, capped results remain fully recoverable. A call that targets a non-local execution host searches that exec host's files instead. Choose the sibling `dsh-tool-fs` package for reading, writing, or editing files.
@@ -74,7 +72,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#coder-harn
 
 ### Execution hosts
 
-Both tools declare `host: 'bound'`. A call whose `exec.host` names a non-local exec host runs the same ripgrep arguments on that machine: one self-contained function, run through the optional `ctx.execHosts` service (`@coder-harness/dsh-exec-host`, a development dependency imported only for types), starts the ripgrep executable the exec host's provider installed (`host.ripgrep`) through `host.exec`, with `--no-config` and no sandbox policy, since ripgrep only reads. The originating dsh then interprets the exit status and parses the output with the same rules as a local search, and runs rendering, sampling, presentation metadata and formatted-result spill. Relative paths and displayed results resolve against the target's `cwd`, or the exec host's working directory when the target names none. Without `ctx.execHosts` the call fails with the tool runtime's `HOST_UNAVAILABLE`, and on a machine where no ripgrep is installed it fails with `SEARCH_FAILED`, naming that machine's platform. The exec host keeps at most `floor((maxMessageBytes - 4096) / 4)` bytes of ripgrep's output, about 16 MiB with the registry's defaults; output it discarded fails with `SEARCH_RAW_OUTPUT_OVERFLOW` before anything parses it, like raw output over `rawOutputMaxBytes`.
+Both tools declare `host: 'bound'`. A call whose `exec.host` names a non-local exec host runs the same ripgrep arguments on that machine: one self-contained function, run through the optional `ctx.execHosts` service (`@coder-harness/dsh-exec-host`, a development dependency imported only for types), starts the ripgrep executable the exec host's provider supplies (`host.ripgrep`) through `host.exec`, with `--no-config` and no sandbox policy, since ripgrep only reads. The originating dsh then interprets the exit status and parses the output with the same rules as a local search, and runs rendering, sampling, presentation metadata and formatted-result spill. Relative paths and displayed results resolve against the target's `cwd`, or the exec host's working directory when the target names none. Without `ctx.execHosts` the call fails with the tool runtime's `HOST_UNAVAILABLE`, and on a machine where no ripgrep is installed it fails with `SEARCH_FAILED`, naming that machine's platform. The exec host keeps at most `floor((maxMessageBytes - 4096) / 4)` bytes of ripgrep's output, about 16 MiB with the registry's defaults; output it discarded fails with `SEARCH_RAW_OUTPUT_OVERFLOW` before anything parses it, like raw output over `rawOutputMaxBytes`.
 
 ### Deployment requirement
 

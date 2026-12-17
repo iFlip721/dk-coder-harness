@@ -1,0 +1,94 @@
+{
+  "name": "@coder-harness/dsh-exec-host-policy",
+  "description": "Limits the tool calls of a Session to the execution hosts added for it and lets the model switch among them",
+  "version": "0.3.0-rc.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iFlip721/dk-coder-harness.git",
+    "directory": "packages/experimental/exec-host-policy"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-exec-host": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/dsh-brand": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/schemastery": "workspace:~",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@coder-harness/cordis": "workspace:~",
+    "@coder-harness/cordis-plugin-include": "workspace:~",
+    "@coder-harness/cordis-plugin-loader": "workspace:~",
+    "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-agent-loop-testkit": "workspace:*",
+    "@coder-harness/dsh-attachment-local": "workspace:*",
+    "@coder-harness/dsh-bash-local": "workspace:*",
+    "@coder-harness/dsh-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-local": "workspace:*",
+    "@coder-harness/dsh-experimental-worktree": "workspace:*",
+    "@coder-harness/dsh-fs": "workspace:*",
+    "@coder-harness/dsh-fs-local": "workspace:*",
+    "@coder-harness/dsh-fs-observation-policy": "workspace:*",
+    "@coder-harness/dsh-jobs-local": "workspace:*",
+    "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-loader-smoke": "workspace:*",
+    "@coder-harness/dsh-ptc-runtime": "workspace:*",
+    "@coder-harness/dsh-sandbox": "workspace:*",
+    "@coder-harness/dsh-sandbox-local": "workspace:*",
+    "@coder-harness/dsh-sandbox-policy": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
+    "@coder-harness/dsh-session": "workspace:*",
+    "@coder-harness/dsh-session-data-persisted": "workspace:*",
+    "@coder-harness/dsh-session-projection": "workspace:*",
+    "@coder-harness/dsh-session-store": "workspace:*",
+    "@coder-harness/dsh-shell-env": "workspace:*",
+    "@coder-harness/dsh-subprocess": "workspace:*",
+    "@coder-harness/dsh-subprocess-local": "workspace:*",
+    "@coder-harness/dsh-system-prompt": "workspace:*",
+    "@coder-harness/dsh-tool-bash": "workspace:*",
+    "@coder-harness/dsh-tool-fs": "workspace:*",
+    "@coder-harness/dsh-tool-fs-search": "workspace:*",
+    "@coder-harness/dsh-tool-jobs": "workspace:*",
+    "@coder-harness/dsh-tool-registry-native": "workspace:*",
+    "@coder-harness/dsh-tool-registry-ptc": "workspace:*",
+    "@coder-harness/dsh-tool-testkit": "workspace:*",
+    "@coder-harness/dsh-tools": "workspace:*",
+    "@coder-harness/dsh-working-directory": "workspace:*",
+    "@coder-harness/dsh-working-directory-context": "workspace:*"
+  }
+}

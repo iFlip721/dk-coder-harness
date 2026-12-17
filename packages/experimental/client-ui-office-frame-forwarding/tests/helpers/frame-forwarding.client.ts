@@ -3,6 +3,8 @@ import { vi, type Mock } from 'vitest'
 import { brandNumber } from '@coder-harness/dsh-brand'
 import type { SharedTextureClientExport, SharedTextureLease } from '@coder-harness/dsh-shared-texture/client'
 import { RemoteError } from '@coder-harness/dsh-typert-protocol'
+// Declares the generated `frameForwarding` namespace that `FrameForwardingRemote` derives from.
+import type {} from '@coder-harness/dsh-frame-forwarding/remote'
 import { FrameDiscardedError } from '@coder-harness/dsh-frame-forwarding/src/client/errors.ts'
 import { FrameRx } from '@coder-harness/dsh-frame-forwarding/src/client/rx.ts'
 import { adaptFrameForwardingBridge, type FrameForwardingRemote } from '@coder-harness/dsh-frame-forwarding/src/client/wire.ts'

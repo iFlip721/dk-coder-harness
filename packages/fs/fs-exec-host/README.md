@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-fs-exec-host
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Use `dsh-fs-exec-host` to read, list, write, edit, patch, delete, and move files in a registered execution host. An exec host may be the local host itself or another machine, so callers name a handle rather than a local path. The operations apply the file rules of `dsh-util-file-operations`, which `dsh-fs-local` also runs, on the machine where the files are; this keeps the two providers from diverging.
@@ -80,7 +78,7 @@ Each operation is one run against the exec host, except that a patch or move loa
 - [Filesystem subsystem](../../../docs/subsystems/filesystem.md) — the `ctx.fs` contract, provider rules, and error taxonomy.
 - [util-file-operations](../../util/file-operations/README.md) — the `fileOperation` this package runs, which the local provider [fs-local](../fs-local/README.md) also runs.
 - [exec-host](../../experimental/exec-host/README.md) — the registry, its runners, and the daemon that serves them.
-- [tool-exec-host](../../experimental/tool-exec-host/README.md) — how a session selects an execution host.
+- [exec-host-policy](../../experimental/exec-host-policy/README.md) — how a session selects an execution host.
 
 -----
 

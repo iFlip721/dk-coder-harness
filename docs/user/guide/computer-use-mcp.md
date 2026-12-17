@@ -1,7 +1,5 @@
 # Computer use MCP
 
-English | [中文](computer-use-mcp.zh.md)
-
 Apps such as Claude Code, Cursor, or VS Code can use Coder-Harness's built-in Computer Use MCP server (`@coder-harness/dsh-cua-mcp`). The client communicates with DSH over `stdio`, and when the model calls a tool, DSH runs the desktop action on your computer and returns the results.
 
 If you already use computer use directly inside DSH, see [Computer use](./computer-use.md) instead. The third-party client examples below are provided for interoperability only and do not imply endorsement or support by Coder-Harness.

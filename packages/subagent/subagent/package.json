@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-subagent",
   "description": "Abstract subagent seam (ctx.subagents): named-provider registry for delegating to child agents",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -134,6 +134,8 @@
     "@coder-harness/dsh-fs-sandbox": "workspace:*",
     "@coder-harness/dsh-tool-fs": "workspace:*",
     "@coder-harness/dsh-session-persistence-jsonl": "workspace:*",
+    "@coder-harness/dsh-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-policy": "workspace:*",
     "@coder-harness/dsh-working-directory": "workspace:*",
     "@coder-harness/dsh-session-data-persisted": "workspace:*"
   }

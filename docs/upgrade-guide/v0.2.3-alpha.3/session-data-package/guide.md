@@ -5,8 +5,6 @@ description: "Session data moves into the new `@coder-harness/dsh-session-data` 
 
 # Agent sessions are created, opened, and forked through Session data
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 `@coder-harness/dsh-session` keeps the event and surface definitions and the `Session` and `SessionStore` interfaces. `@coder-harness/dsh-session-data` is the data-layer library exporting the abstract `ctx.sessionData` service (`SessionDataService`); `@coder-harness/dsh-session-data-persisted` is its provider plugin, storing each open Session's events through the mounted persistence backend.

@@ -16,6 +16,7 @@ import type {
 } from '@coder-harness/dsh-llm'
 import type { TypertResource } from '@coder-harness/dsh-typert-protocol'
 import type { JsonValue } from '@coder-harness/dsh-util-values'
+import './retired-events.ts'
 
 export * from './surface.ts'
 

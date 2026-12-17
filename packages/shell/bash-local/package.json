@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-bash-local",
   "description": "Local-subprocess implementation of the Coder-Harness bash executor seam",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

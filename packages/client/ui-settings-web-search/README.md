@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-client-ui-settings-web-search
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Open **Plugins** in the sidebar and select **Web search and fetch** in the Official group to choose the providers web search and web fetch use. The page writes only on save. The page exists while the Host serves the `web` namespace.

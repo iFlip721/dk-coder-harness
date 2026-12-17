@@ -5,8 +5,6 @@ kind: "package-bundle"
 
 # @coder-harness/dsh-im-bundle
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Add experimental IM automation to an existing profile such as `web`. The installation does not ship this bundle, and the plugin manager does not list it until it is installed by its package name. It inserts Host rows for the Satori IM core, the IM host (`@coder-harness/dsh-im`), slash commands, the [IM connector](../im-connector/README.md) and its Feishu/Lark and QQ platforms. Bots are created at run time, any number per platform, each with its own credentials, admission rule and agent session; the bundle itself reads no credentials or environment variables.
@@ -47,7 +45,7 @@ Keep `$DSH_HOME` on persistent storage across restarts so Session logs, bot reco
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The [bundle patch](cordis.patch.yml) inserts HTTP (`im-http`), Satori core (`im-core`), the plugin that renders the `<markdown>` element every answer is written as (`im-markdown`), the IM host (`im`), slash commands (`im-session-commands`), the connector (`im-connector`), its Bots page (`im-connector-ui`) and its platforms (`im-connector-lark`, `im-connector-qq`). `im-http`, the IM rows, the connector and its platforms isolate `http` under `isolate: { http: im }`, so the bundle's transport does not collide with another `http` service on the profile, and every adapter a platform starts uses it. It declares no application entry and overrides no row of the profile. A platform runs no adapter until a bot of it exists; the connector runs one adapter per enabled bot under the platform's row. Because `dsh-im` registers the `im_*` tools globally, a dispatcher session's preset needs no plugin rows of its own.
+The [bundle patch](cordis.patch.yml) inserts HTTP (`im-http`), Satori core (`im-core`), the fallback `<markdown>` element plugin (`im-markdown`), the IM host (`im`), slash commands (`im-session-commands`), the connector (`im-connector`), its Bots page (`im-connector-ui`) and its platforms (`im-connector-lark`, `im-connector-qq`). Answers published through `@coder-harness/dsh-im` have `<markdown>` expanded by `dsh-im` (`ctx.im.markdown`) before entering `im/publish`; `im-markdown` remains in the bundle only as a fallback for callers publishing `<markdown>` directly through Satori core outside `dsh-im`, so custom profiles that publish solely through `dsh-im` do not need the `im-markdown` row. `im-http`, the IM rows, the connector and its platforms isolate `http` under `isolate: { http: im }`, so the bundle's transport does not collide with another `http` service on the profile, and every adapter a platform starts uses it. It declares no application entry and overrides no row of the profile. A platform runs no adapter until a bot of it exists; the connector runs one adapter per enabled bot under the platform's row. Because `dsh-im` registers the `im_*` tools globally, a dispatcher session's preset needs no plugin rows of its own.
 
 </details>
 

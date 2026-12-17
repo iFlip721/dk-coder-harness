@@ -9,7 +9,10 @@ import { RemoteError } from '@coder-harness/dsh-client-test-runtime'
 import type { HostObservable } from '@coder-harness/dsh-client-ui-slots/client'
 import type { PluginTab } from '../src/client/tab-ledger.ts'
 import type { ConfigLedger } from '../src/client/config-ledger.ts'
-import { installable, offeredRegistries, packageView, PluginManagerController, rowKey, sortPackages, updateCandidate } from '../src/client/manager-store.ts'
+import {
+  installable, offeredRegistries, packageView, PluginManagerController,
+  rowKey, sortPackages, updateCandidate,
+} from '../src/client/manager-store.ts'
 
 const INCOMPATIBLE = { name: 'dsh-late', version: '2.0.0', runtimeVersion: '0.1.0', requirements: { '@coder-harness/dsh': '^0.2.0' } }
 const ROW_ENTRY = 'include:sidebar' as PluginEntryId
@@ -73,7 +76,7 @@ function deferred<T>() {
 
 /** A configuration ledger with nothing registered, as the page binds it beside the store. */
 const NO_CONFIG: HostObservable<ConfigLedger> = {
-  getSnapshot: () => ({ items: [], bundles: new Set(), rows: new Set(), sections: [] }),
+  getSnapshot: () => ({ items: [], itemControls: new Set(), bundles: new Set(), rows: new Set(), sections: [] }),
   subscribe: () => () => {},
 }
 
@@ -109,7 +112,10 @@ function bench(overrides: Partial<Record<string, ReturnType<typeof vi.fn>>> = {}
   const state = () => controller.getSnapshot()
   /** The request id of the run the dialog just handed to the Host. */
   const started = async (): Promise<PluginInstallRequestId> => {
-    await vi.waitFor(() => { expect(state().install.phase).toBe('starting') })
+    await vi.waitFor(() => {
+      expect(state().install.phase).toBe('starting')
+      expect(state().install.requestId).toBeDefined()
+    })
     return state().install.requestId as PluginInstallRequestId
   }
   return { plugins, inventory, probe, controller, face, state, started, track }
@@ -1984,12 +1990,62 @@ it('installs an absent Official entry directly at the host target and enables it
   const { controller, plugins, face, state } = bench({ listBundles: vi.fn().mockResolvedValue(ok([CATALOG])) })
   await controller.load()
   face.setEnabled(CATALOG.name, true)
+  expect(state().install.confirmed).toEqual({ title: CATALOG.name, version: '2.0.0' })
   await vi.waitFor(() => { expect(plugins.installBundle).toHaveBeenCalledOnce() })
   expect(plugins.inspect).not.toHaveBeenCalled()
   expect(plugins.installBundle).toHaveBeenCalledWith(CATALOG.installTarget!.spec, {
     enabled: true, saveExact: true, requestId: state().install.requestId, registry: null,
   })
   expect(state().install.subject).toMatchObject({ selection: true, saveExact: true, version: '2.0.0' })
+})
+
+it('uses the localized bundle title as the confirmed install label when catalog metadata provides one', async () => {
+  const titled: BundleInfo = { ...CATALOG, meta: { title: { en: 'Codex Subagent', zh: 'Codex 子智能体' } } }
+  const { controller, plugins, face, state } = bench({ listBundles: vi.fn().mockResolvedValue(ok([titled])) })
+  await controller.load()
+  face.update(titled.name)
+  expect(state().install.phase).toBe('starting')
+  expect(state().install.confirmed).toEqual({ title: 'Codex Subagent', version: '2.0.0' })
+  await vi.waitFor(() => { expect(plugins.installBundle).toHaveBeenCalledOnce() })
+})
+
+it('cancels a catalog install cleanly while still waiting for registries before the Host request starts', async () => {
+  const registries = deferred<ReturnType<typeof ok<typeof REGISTRIES>>>()
+  const { controller, plugins, face, state } = bench({
+    listBundles: vi.fn().mockResolvedValue(ok([CATALOG])),
+    registries: vi.fn(() => registries.promise),
+  })
+  onTestFinished(() => { registries.resolve(ok(REGISTRIES)) })
+  await controller.load()
+  face.update(CATALOG.name)
+  expect(state().install.phase).toBe('starting')
+  expect(state().install.requestId).toBeUndefined()
+  face.cancelInstall()
+  expect(state().install.phase).toBe('idle')
+  expect(plugins.cancelInstall).not.toHaveBeenCalled()
+  registries.resolve(ok(REGISTRIES))
+  await new Promise((resolve) => { setImmediate(resolve) })
+  expect(plugins.installBundle).not.toHaveBeenCalled()
+})
+
+it('retains Host registry and fastest-mirror selection during catalog install pre-request starting phase', async () => {
+  const mirror = 'https://registry.npmmirror.com/'
+  const { controller, plugins, face } = bench({
+    listBundles: vi.fn().mockResolvedValue(ok([CATALOG])),
+    registries: vi.fn().mockResolvedValue(ok({
+      registry: null,
+      fallbackRegistries: [mirror],
+      resolved: 'https://registry.npmjs.org/',
+    })),
+    fastest: vi.fn().mockResolvedValue(ok(mirror)),
+  })
+  await controller.load()
+  face.update(CATALOG.name)
+  await vi.waitFor(() => { expect(plugins.installBundle).toHaveBeenCalledOnce() })
+  expect(plugins.installBundle).toHaveBeenCalledWith(CATALOG.installTarget!.spec, expect.objectContaining({
+    registry: mirror,
+    saveExact: true,
+  }))
 })
 
 it.each(['before', 'after'] as const)('reports one Official toggle when inventory refresh finishes %s installation', async (order) => {
@@ -2014,10 +2070,48 @@ it.each(['before', 'after'] as const)('reports one Official toggle when inventor
     await refresh
   }
   installing.resolve(result)
+  if (order === 'after') {
+    await vi.waitFor(() => { expect(state().install.phase).toBe('applying') })
+    refreshing.resolve(ok([installed]))
+    await refresh
+  }
   await vi.waitFor(() => { expect(state().install.phase).toBe('done') })
-  refreshing.resolve(ok([installed]))
-  await refresh
   await controller.load()
+})
+
+it('refreshes inventory before publishing done on install settlement and drops settlement after disposal', async () => {
+  const installed: BundleInfo = { ...CATALOG, availability: 'profile', installed: true, enabled: true, removable: true, version: '2.0.0' }
+  const reload = deferred<ReturnType<typeof ok<BundleInfo[]>>>()
+  const listBundles = vi.fn().mockResolvedValueOnce(ok([CATALOG])).mockReturnValueOnce(reload.promise)
+  const { controller, face, state } = bench({
+    listBundles,
+    installBundle: vi.fn().mockResolvedValue(ok({ ...APPLIED, bundle: CATALOG.name, version: '2.0.0' })),
+  })
+  onTestFinished(() => { reload.resolve(ok([installed])) })
+  await controller.load()
+  face.setEnabled(CATALOG.name, true)
+  await vi.waitFor(() => { expect(state().install.phase).toBe('applying') })
+  expect(state().packages.find(pkg => pkg.name === CATALOG.name)?.installed).toBe(false)
+  reload.resolve(ok([installed]))
+  await vi.waitFor(() => { expect(state().install.phase).toBe('done') })
+  expect(state().packages.find(pkg => pkg.name === CATALOG.name)?.installed).toBe(true)
+
+  // Disposing while the post-install inventory refresh is in flight skips `done` and analytics.
+  const reloadTwo = deferred<ReturnType<typeof ok<BundleInfo[]>>>()
+  const second = bench({
+    listBundles: vi.fn().mockResolvedValueOnce(ok([CATALOG])).mockReturnValueOnce(reloadTwo.promise),
+    installBundle: vi.fn().mockResolvedValue(ok({ ...APPLIED, bundle: CATALOG.name, version: '2.0.0' })),
+  })
+  onTestFinished(() => { reloadTwo.resolve(ok([installed])) })
+  await second.controller.load()
+  second.face.setEnabled(CATALOG.name, true)
+  await vi.waitFor(() => { expect(second.state().install.phase).toBe('applying') })
+  const snapshotBeforeDispose = second.state()
+  second.controller.dispose()
+  reloadTwo.resolve(ok([installed]))
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(second.state()).toBe(snapshotBeforeDispose)
 })
 
 it.each([true, false])('updates an Official entry with enabled=%s by removing it, then using the same exact installer', async (enabled) => {
@@ -2124,11 +2218,11 @@ it('reopens one Official operation through registry preparation and installation
   })
   await controller.load()
   face.setEnabled(CATALOG.name, true)
-  expect(state().install.phase).toBe('checking')
+  expect(state().install.phase).toBe('starting')
   face.setEnabled(CATALOG.name, true)
   expect(plugins.registries).toHaveBeenCalledOnce()
   registries.resolve(ok(REGISTRIES))
-  await vi.waitFor(() => { expect(state().install.phase).toBe('starting') })
+  await vi.waitFor(() => { expect(state().install.requestId).toBeDefined() })
   face.update(CATALOG.name)
   expect(plugins.installBundle).toHaveBeenCalledOnce()
   installing.resolve(ok({ ...APPLIED, bundle: CATALOG.name }))
@@ -2332,6 +2426,7 @@ describe('version checks and updates', () => {
     const reads = plugins.listBundles.mock.calls.length
     answer.resolve(ok(UPDATED))
     await vi.waitFor(() => { expect(state().update).toMatchObject({ phase: 'done', result: UPDATED, steps: ['checking', 'removing'] }) })
+    expect(state().highlight).toBe('dsh-better-sidebar')
     expect(plugins.listBundles.mock.calls.length).toBeGreaterThan(reads)
     // The package's versions are read again for the version now installed.
     await vi.waitFor(() => { expect(listVersions).toHaveBeenCalledTimes(2) })
@@ -2432,6 +2527,7 @@ describe('version checks and updates', () => {
     await new Promise((resolve) => { setTimeout(resolve, 0) })
     expect(listVersions).not.toHaveBeenCalled()
   })
+
 })
 
 

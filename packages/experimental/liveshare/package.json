@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-experimental-liveshare",
   "description": "Opt-in LiveShare host bundle: share a Session through a separate Relay at the view or bounded-write tier, with forking and attachment uploads as independent switches",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "icon": "./icon.svg",
   "repository": {
     "type": "git",
@@ -104,7 +104,6 @@
     "@coder-harness/dsh-client-ui-agent-preset": "workspace:*",
     "@coder-harness/dsh-client-ui-approval": "workspace:*",
     "@coder-harness/dsh-client-ui-attachment": "workspace:*",
-    "@coder-harness/dsh-client-ui-brand-official": "workspace:*",
     "@coder-harness/dsh-client-ui-chat": "workspace:*",
     "@coder-harness/dsh-client-ui-commands": "workspace:*",
     "@coder-harness/dsh-client-ui-connectors": "workspace:*",
@@ -130,7 +129,6 @@
     "@coder-harness/dsh-client-ui-tool": "workspace:*",
     "@coder-harness/dsh-client-ui-trajectory": "workspace:*",
     "@coder-harness/dsh-client-ui-user-questions": "workspace:*",
-    "@coder-harness/dsh-client-ui-workflow-run": "workspace:*",
     "@coder-harness/dsh-client-ui-workspace": "workspace:*",
     "@coder-harness/dsh-client-web": "workspace:*",
     "@coder-harness/dsh-cua": "workspace:*",

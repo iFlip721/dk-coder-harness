@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-sdk-app",
   "description": "The dsh SDK profile bundle: stdio JSON-RPC serving and process lifecycle over dsh-base",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -45,6 +45,7 @@
     "@coder-harness/dsh-creation-recommendations": "workspace:*",
     "@coder-harness/dsh-office-kit": "workspace:*",
     "@coder-harness/dsh-plugin-recommendations": "workspace:*",
+    "@coder-harness/dsh-progress-updates": "workspace:*",
     "@coder-harness/dsh-sdk-jsonrpc-server": "workspace:*",
     "@coder-harness/dsh-tool-document": "workspace:*",
     "@coder-harness/schemastery": "workspace:~",

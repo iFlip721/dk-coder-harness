@@ -2,7 +2,7 @@ import type { Context } from '@coder-harness/cordis'
 import type {
   CommandNode, CompactionSummaryNode, ConversationMatch, ConversationNodeContext, ConversationNodeDefinition,
 } from '@coder-harness/dsh-client-ui-conversation/client'
-import type { CompactionCheckpointSource } from '@coder-harness/dsh-compaction/checkpoint'
+import type { CompactionCheckpointSource } from '@coder-harness/dsh-compaction/types'
 import type {} from '@coder-harness/dsh-compaction/types'
 import type {} from '@coder-harness/dsh-commands/types'
 import { isReplacementSurfaceEvent } from '@coder-harness/dsh-session/types'

@@ -5,8 +5,6 @@ description: "`@coder-harness/dsh-session` is no longer a plugin: compositions m
 
 # Mount `@coder-harness/dsh-session-store` to provide `ctx.sessions`
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 `@coder-harness/dsh-session` was both the plugin that provides `ctx.sessions` and the library that other packages import. It is now two packages:
