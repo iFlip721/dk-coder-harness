@@ -78,6 +78,7 @@ import {
 } from './77-deepseek-routes.ts'
 import { removeObsoleteRouteTests, removeWebSearchAccountSettings, rewordAccountFeatureCopy } from './77-feature-copy.ts'
 import { vendorUrlRule } from './78-vendor-urls.ts'
+import { deleteOfficialBrand, removeRunningWhale, removeWhaleMarks, replaceAppIcons } from './79-remove-whale-artwork.ts'
 import { renamePathsRule } from './80-rename-paths.ts'
 import { renameCommandRule } from './82-rename-command.ts'
 import { refreshLintFingerprints, renameContentsRule } from './85-rename-contents.ts'
@@ -162,6 +163,11 @@ export const rules: Rule[] = [
   removeRouteDocs,
   deleteAccountE2e,
   movePiAiTestsOffDeepSeek,
+  // Whale artwork; the runner still applies deleteOfficialBrand in the delete phase.
+  deleteOfficialBrand,
+  removeWhaleMarks,
+  removeRunningWhale,
+  replaceAppIcons,
   // Last in the detach phase: these remove references to whatever the rules above deleted.
   removeDeletedFileTestCases,
   removeDeletedDocReferences,
