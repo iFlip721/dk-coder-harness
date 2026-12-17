@@ -137,6 +137,7 @@ tools/sanitize/
     77-deepseek-routes.ts
     77-feature-copy.ts
     78-vendor-urls.ts
+    79-remove-whale-artwork.ts
     80-rename-paths.ts
     82-rename-command.ts
     85-rename-contents.ts
@@ -149,6 +150,7 @@ tools/sanitize/
     .dockerignore
     compose.yaml
     docker/entrypoint.sh
+  assets/app-icons/       # placeholder Web favicons and install icons (rule 79)
   scripts/                # stage.sh, gate.sh, docker-smoke.sh, pack.sh, verify-tree.sh, publish.sh
   tests/                  # vitest: per-rule-type unit tests on fixture trees
 ```
@@ -198,6 +200,7 @@ The runner executes phases in a fixed order, and rules within a phase in file th
    - `77-deepseek-routes`: remove the account route, the web search routes of the deleted providers, the paid copy of CoT translation, route docs, account e2e scenarios, and move the `llm-pi-ai` tests off the DeepSeek provider.
    - `77-feature-copy`: `leftovers/web-search-settings` strips the DeepSeek Search/Fetch API, server-side search, billing, account and API-key controls from `ui-settings-web-search`, with its `web-deepseek-api` and `web-search-deepseek` namespaces, locale keys, tests and README text; the page keeps the two provider menus over `web`. `leftovers/account-feature-copy` rewords voice input sign-in, API key, balance and top-up copy and the voice-input bundle descriptions for any registered cloud recognition provider, drops the model picker's `provider.account` name and the models page's `onboardingDescription`, and removes the welcome notice's desktop-app sentence and the test expectations that read it.
    - `78-vendor-urls`: before any rename, every remaining URL whose host is `deepseek.com`, `*.deepseek.com`, `deepseeksvc.com` or `*.deepseeksvc.com` is handled by an explicit entry. A link to upstream's repository or docs is rewritten to `https://github.com/iFlip721/dk-coder-harness`, and so is an organization-only link such as the web fetcher's User-Agent contact URL `https://github.com/deepseek-ai`. A link to a DeepSeek service or doc page is deleted together with the UI string or config that holds it. A run that finds a vendor URL with no entry fails. This stops the rename from turning `api.deepseek.com` into an unowned `api.coder-harness.com`.
+   - `79-remove-whale-artwork`: removes the DeepSeek whale artwork. `brand/delete-official-package` (delete phase) deletes `packages/client/ui-brand-official` (the whale marks, the "deepseek HARNESS" wordmark and the home pixel whale), its one web-app bundle row and `apps/web/tests/home-whale.e2e.ts`. `brand/remove-marks` deletes the `FishLogo` and `BrandWordmark` primitives and the hero's swimming fish with its `.fishHitbox`/`.fish` styles; the sidebar, hero and LiveShare viewer mark seats render no fallback, and an empty sidebar seat is hidden so the collapsed rail shows its panel icon. It updates the specs, the sidebar snapshot, the slot catalog and the docs that describe those marks, and points the client-runtime provided-row specs at `ui-secret-mask`, a web-app row that provides no service. `brand/remove-running-whale` deletes the running-status whale tail and its APNG, styles and spec. `brand/replace-app-icons` overwrites the Web favicons and install icons with the neutral placeholders in `assets/app-icons/` (see its README). Every edit fails loud when its anchor is missing.
 3. **rename-paths**
    - `80-rename-paths`: rename remaining path segments per the rename map.
 

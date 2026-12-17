@@ -115,8 +115,8 @@ export class RepoContext {
     return readFileSync(join(this.root, p), 'utf8')
   }
 
-  /** Writes through a symlink to its target; the link itself is preserved. */
-  write(p: string, content: string): void {
+  /** Writes text (UTF-8) or bytes through a symlink to its target; the link itself is preserved. */
+  write(p: string, content: string | Uint8Array): void {
     const abs = join(this.root, p)
     mkdirSync(dirname(abs), { recursive: true })
     writeFileSync(abs, content)
