@@ -120,7 +120,7 @@ const MARK_EDITS: ExactEdit[] = [
     from: '    expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()\n',
     to: '    expect(renderSlot.mock.calls[0]?.[2]).toBeUndefined()\n',
   },
-  { file: HERO, from: "import { useState } from 'react'\n", to: '' },
+  { file: HERO, from: "import { useId, useState } from 'react'\n", to: "import { useId } from 'react'\n" },
   { file: HERO, from: '  FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular,', to: '  IconChevronDownOutlineRegular,' },
   { file: HERO, from: /\/\* Hover swim morph targets[\s\S]*?\nfunction HeroFish\([^\n]*\n[\s\S]*?\n\}\n\n/, to: '' },
   { file: HERO, from: '  const [hovering, setHovering] = useState(false)\n', to: '' },

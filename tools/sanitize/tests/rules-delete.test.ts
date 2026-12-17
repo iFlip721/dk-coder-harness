@@ -88,23 +88,41 @@ describe('telemetry/opt-out-residue', () => {
     '  readonly overlayPaths: readonly string[]',
     '  /** Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out. */',
     '  readonly telemetryDisabledEnv: string | undefined',
+    '  /** Explicit DSH_TELEMETRY_MODE at launch, before Session defaults apply. */',
+    '  readonly telemetryModeEnv?: string | undefined',
     '}',
     '',
     "const TELEMETRY_ROW_ID = 'session-telemetry-otel'",
     '',
     '/**',
-    ' * Resolve the telemetry opt-out switch into its boot patch.',
+    ' * Resolve the Session telemetry opt-out switch into its boot patch.',
     ' */',
     'export function resolveTelemetryPatch(disabledEnv: string | undefined, hasRow: boolean): PatchOptions | undefined {',
     "  if ((disabledEnv ?? '') === '' || !hasRow) return undefined",
     '  return { id: TELEMETRY_ROW_ID, disabled: true }',
     '}',
     '',
-    'export function readProfilePatches(): PatchOptions[] {',
+    'function telemetrySelection(binName: string, raw: string | undefined, warn?: (message: string) => void) {',
+    "  if (raw === 'DISABLED') return { feedback: false, product: false }",
+    '  return { feedback: true, product: true }',
+    '}',
+    '',
+    '/** Read current layers.',
+    ' * @param initialProfile Already loaded startup profile; omitted reads the current files.',
+    ' * @param warn Startup diagnostic sink. Omit when recomposing a running profile.',
+    ' */',
+    'export function readProfilePatches(',
+    '  binName: string, context: ProfileContext, initialProfile?: Profile, warn?: (message: string) => void,',
+    '): PatchOptions[] {',
     '  const patches = structuredClone([])',
-    '  const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv,',
-    '    composeEntries([patches]).some(row => row.id === TELEMETRY_ROW_ID))',
+    '  const entries = composeEntries([patches])',
+    '  const hasSession = entries.some(row => row.id === TELEMETRY_ROW_ID)',
+    '  const telemetryPatch = resolveTelemetryPatch(context.telemetryDisabledEnv, hasSession)',
+    '  const selection = telemetrySelection(binName, context.telemetryModeEnv, warn)',
     '  if (telemetryPatch !== undefined) patches.push(telemetryPatch)',
+    '  if (!selection.product) {',
+    "    for (const { id } of entries) patches.push({ id, disabled: true })",
+    '  }',
     '  return patches',
     '}',
     '',
@@ -132,6 +150,11 @@ describe('telemetry/opt-out-residue', () => {
     "        description: 'Launch-time DSH_TELEMETRY_DISABLED value; any non-empty value opts out.',",
     '        parameters: [],',
     '      },',
+    '      {',
+    "        signature: 'readonly telemetryModeEnv?: string | undefined',",
+    "        description: 'Explicit DSH_TELEMETRY_MODE at launch, before Session defaults apply.',",
+    '        parameters: [],',
+    '      },',
     '    ],',
     '  },',
     '',
@@ -140,19 +163,49 @@ describe('telemetry/opt-out-residue', () => {
     makeTree({
       [CONTEXT]: context,
       'packages/boot/app-boot/src/index.ts': "export { readBundlePatches, readProfilePatches, resolveTelemetryPatch, type ProfileContext } from './profile-context.ts'\n",
+      'packages/boot/app-boot/README.md': [
+        '- **Profile launch data.** `ctx.profileContext` contains startup bundle names, absolute invocation overlay paths and the telemetry environment settings. Callers apply the result. After all overlays, a nonempty `DSH_TELEMETRY_DISABLED` disables telemetry. With feedback uploads disabled, the Session plugin logs a warning when it receives feedback. Plugin Manager listings call it.',
+        '',
+      ].join('\n'),
+      'packages/test-support/loader-smoke/tests/fixtures/production-profile.ts': [
+        "    overlayPaths: options.overlayPaths, telemetryDisabledEnv: process.env['DSH_TELEMETRY_DISABLED'],",
+        "    telemetryModeEnv: process.env['DSH_TELEMETRY_MODE'],",
+        '  }',
+        '    readProfilePatches(options.binName, profileContext, profile, console.warn),',
+        '',
+      ].join('\n'),
       'packages/boot/app-boot/tests/profile.spec.ts': [
+        "it('keeps product telemetry disabled on Web and Desktop after explicit profile, home and overlay enables', () => {",
+        "  function disabled(name: string, telemetryDisabledEnv: string, telemetryModeEnv = '') {",
+        '    return [name, telemetryDisabledEnv, telemetryModeEnv]',
+        '  }',
+        "  expect(disabled('web', '0')).toEqual(['web', '0', ''])",
+        '})',
+        '',
         "it('composes current profile, home, and overlay files with telemetry precedence', () => {",
         '  const context = {',
         "    overlayPaths: [overlayPath], telemetryDisabledEnv: 'false',",
         '  }',
         "  expect(composeEntries([readProfilePatches('test', context)])[0]?.disabled).toBe(true)",
         '  const enabled = { ...context, telemetryDisabledEnv: undefined }',
+        "  for (const telemetryModeEnv of ['FULL', 'PRODUCT,']) {",
+        "    readProfilePatches('test', { ...enabled, telemetryModeEnv }, undefined, warn)",
+        '  }',
+        "  const mode = { ...enabled, telemetryModeEnv: 'DISABLED' }",
+        "  expect(composeEntries([readProfilePatches('test', { ...mode, telemetryDisabledEnv: '0' })])[0]).toMatchObject({ disabled: true })",
         "  expect(composeEntries([readProfilePatches('test', enabled)])[0]?.disabled).toBe(false)",
         '})',
         '',
       ].join('\n'),
       'apps/cli/tests/telemetry-switch.spec.ts': "import { resolveTelemetryPatch } from '@deepseek-ai/dsh-app-boot'\n",
-      'apps/cli/src/profile-boot.ts': '      overlayPaths: composed.overlayPaths, telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED,\n    }\n',
+      'apps/cli/src/profile-boot.ts': [
+        '      overlayPaths: composed.overlayPaths,',
+        '      telemetryDisabledEnv: process.env.DSH_TELEMETRY_DISABLED, telemetryModeEnv: process.env.DSH_TELEMETRY_MODE,',
+        '    }',
+        '    const patches = readProfilePatches(NAME, profileContext, composed.profile, console.warn)',
+        '',
+      ].join('\n'),
+      'apps/cli/tests/resolved-profile-boot.spec.ts': "        runtimeVersion: getDshRuntimeVersion(), telemetryModeEnv: 'FEEDBACK_ONLY',\n        dir: home,\n",
       'pkg/a/tests/x.spec.ts': "  const a = { home, overlayPaths: [], telemetryDisabledEnv: undefined }\n  const b = {\n    cwd,\n    telemetryDisabledEnv: undefined,\n  }\n",
       'packages/experimental/webworker-runtime/src/worker-host.ts': [
         '      const processShim = installProcessGlobal({ cwd: root })',
@@ -162,7 +215,11 @@ describe('telemetry/opt-out-residue', () => {
         '  root: string,',
         '  env: Readonly<Record<string, string>>,',
         '): { patches: unknown[]; profile: ProfileContext; environment: unknown } {',
-        '    overlayPaths: [], telemetryDisabledEnv: env.DSH_TELEMETRY_DISABLED,',
+        '  readProfilePatches(',
+        '    binName: string, context: ProfileContext, initialProfile: LoadedProfile, warn: (message: string) => void,',
+        '  ): unknown[]',
+        '    overlayPaths: [], telemetryDisabledEnv: env.DSH_TELEMETRY_DISABLED, telemetryModeEnv: env.DSH_TELEMETRY_MODE,',
+        '  return { patches: appBoot.readProfilePatches(BIN_NAME, profile, loaded, console.warn), profile, environment }',
         '',
       ].join('\n'),
       'packages/extensions/cordis-host-runner/src/api-catalog.ts': catalog,
@@ -181,7 +238,12 @@ describe('telemetry/opt-out-residue', () => {
       '  readonly overlayPaths: readonly string[]',
       '}',
       '',
-      'export function readProfilePatches(): PatchOptions[] {',
+      '/** Read current layers.',
+      ' * @param initialProfile Already loaded startup profile; omitted reads the current files.',
+      ' */',
+      'export function readProfilePatches(',
+      '  binName: string, context: ProfileContext, initialProfile?: Profile,',
+      '): PatchOptions[] {',
       '  const patches = structuredClone([])',
       '  return patches',
       '}',
@@ -190,7 +252,22 @@ describe('telemetry/opt-out-residue', () => {
     expect(read('packages/boot/app-boot/src/index.ts')).not.toContain('resolveTelemetryPatch')
     expect(read('packages/boot/app-boot/tests/profile.spec.ts')).not.toMatch(/telemetry/i)
     expect(ctx.exists('apps/cli/tests/telemetry-switch.spec.ts')).toBe(false)
-    expect(read('apps/cli/src/profile-boot.ts')).toBe('      overlayPaths: composed.overlayPaths,\n    }\n')
+    expect(read('apps/cli/src/profile-boot.ts')).toBe([
+      '      overlayPaths: composed.overlayPaths,',
+      '    }',
+      '    const patches = readProfilePatches(NAME, profileContext, composed.profile)',
+      '',
+    ].join('\n'))
+    expect(read('apps/cli/tests/resolved-profile-boot.spec.ts')).toBe('        runtimeVersion: getDshRuntimeVersion(),\n        dir: home,\n')
+    expect(read('packages/test-support/loader-smoke/tests/fixtures/production-profile.ts')).toBe([
+      '    overlayPaths: options.overlayPaths,',
+      '  }',
+      '    readProfilePatches(options.binName, profileContext, profile),',
+      '',
+    ].join('\n'))
+    expect(read('packages/boot/app-boot/README.md')).toBe(
+      '- **Profile launch data.** `ctx.profileContext` contains startup bundle names and absolute invocation overlay paths. Callers apply the result. Plugin Manager listings call it.\n',
+    )
     expect(read('pkg/a/tests/x.spec.ts')).toBe('  const a = { home, overlayPaths: [] }\n  const b = {\n    cwd,\n  }\n')
     expect(read('packages/experimental/webworker-runtime/src/worker-host.ts')).toBe([
       '      installProcessGlobal({ cwd: root })',
@@ -198,11 +275,15 @@ describe('telemetry/opt-out-residue', () => {
       'function prepareProfile(',
       '  root: string,',
       '): { patches: unknown[]; profile: ProfileContext; environment: unknown } {',
+      '  readProfilePatches(',
+      '    binName: string, context: ProfileContext, initialProfile: LoadedProfile,',
+      '  ): unknown[]',
       '    overlayPaths: [],',
+      '  return { patches: appBoot.readProfilePatches(BIN_NAME, profile, loaded), profile, environment }',
       '',
     ].join('\n'))
     const catalogText = read('packages/extensions/cordis-host-runner/src/api-catalog.ts')
-    expect(catalogText).not.toMatch(/productAnalytics|productTelemetry|telemetryDisabledEnv/)
+    expect(catalogText).not.toMatch(/productAnalytics|productTelemetry|telemetry(?:Disabled|Mode)Env/)
     expect(catalogText).toContain("key: 'profileContext'")
     expect(catalogText).toContain("signature: 'readonly overlayPaths: readonly string[]'")
     for (const f of ['packages/client/README.md', 'packages/host/README.md']) {
@@ -266,6 +347,26 @@ describe('telemetry rules', () => {
   })
 })
 
+/** The two specs whose cases read a snapshot case the sanitizer deletes, each with a case that stays. */
+const SNAPSHOT_READER_SPECS = {
+  'scripts/snapshot-diff-page.spec.ts': [
+    "import { resolve } from 'node:path'",
+    "const root = resolve(import.meta.dirname, '..')",
+    "it.each(CATALOGS)('finds both sidecars of the $title as regular files in the corpus', ({ scenario }) => {",
+    "  readFileSync(resolve(root, 'snapshots', scenario, 'snapshot.yml'), 'utf8')",
+    '})',
+    "it('keeps', () => {})",
+    '',
+  ].join('\n'),
+  'packages/session/session-persistence-jsonl/tests/current-event-admission.spec.ts': [
+    "it('preserves recorded workflow members', async () => {",
+    "  const fixture = new URL('../../../../snapshots/session/workflow-run/session.v4.jsonl', import.meta.url)",
+    '})',
+    "it('keeps', () => {})",
+    '',
+  ].join('\n'),
+}
+
 describe('leftover cleanups', () => {
   it('prunes only baseline keys and manifest entries whose file this run deleted', async () => {
     const root = makeTree({
@@ -288,6 +389,7 @@ describe('leftover cleanups', () => {
       'snapshots/acp/live-case/cordis.yml': 'model: other\n',
       'apps/cli/tests/profiles/acp/cordis.yml': { link: '../../../../../snapshots/acp/dead-case/cordis.yml' },
       'apps/cli/tests/profiles/web/cordis.yml': { link: '../../../../../snapshots/acp/live-case/cordis.yml' },
+      ...SNAPSHOT_READER_SPECS,
     })
     const ctx = RepoContext.load(root)
     await removeDeadSnapshots.apply(ctx)
@@ -295,5 +397,21 @@ describe('leftover cleanups', () => {
     expect(() => lstatSync(join(root, 'apps/cli/tests/profiles/acp/cordis.yml'))).toThrow()
     expect(ctx.exists('apps/cli/tests/profiles/acp/cordis.yml')).toBe(false)
     expect(lstatSync(join(root, 'apps/cli/tests/profiles/web/cordis.yml')).isSymbolicLink()).toBe(true)
+  })
+
+  it('removes the test cases that read a deleted snapshot case and keeps their neighbours', async () => {
+    const root = makeTree(SNAPSHOT_READER_SPECS)
+    const ctx = RepoContext.load(root)
+    await removeDeadSnapshots.apply(ctx)
+    for (const file of Object.keys(SNAPSHOT_READER_SPECS)) {
+      const text = readFileSync(join(root, file), 'utf8')
+      expect(text).toContain("it('keeps', () => {})")
+      expect(text).not.toMatch(/corpus|workflow-run|root|resolve/)
+    }
+  })
+
+  it('fails when a snapshot reader case is gone upstream', async () => {
+    const root = makeTree({ ...SNAPSHOT_READER_SPECS, 'scripts/snapshot-diff-page.spec.ts': "it('keeps', () => {})\n" })
+    await expect(async () => removeDeadSnapshots.apply(RepoContext.load(root))).rejects.toThrow(/snapshot-diff-page\.spec\.ts: expected 1 test case/)
   })
 })
