@@ -85,7 +85,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-client-ui-agent-team` | no | Web shared task board for a subagent tree |
 | `@coder-harness/dsh-client-ui-approval` | no | Approval composer takeover over the scoped Remote Event waterfall |
 | `@coder-harness/dsh-client-ui-attachment` | no | Dynamic attachment presentation plugin for conversation input, message-image, and trajectory image slots |
-| `@coder-harness/dsh-client-ui-brand-official` | no | Official Coder-Harness brand artwork and click-triggered home background |
 | `@coder-harness/dsh-client-ui-chat` | no | Chat Conversation target, node definitions, renderers, and details surface |
 | `@coder-harness/dsh-client-ui-commands` | no | Client command surface: global directory cache, '/' source, three command UI kinds, popupSelect registry |
 | `@coder-harness/dsh-client-ui-connector-account` | no | Connector account surfaces: the Host registry CLI app plugins and MCP connectors register their accounts with, and the Plugins page section, title tag, activation prompt, and notices it serves over one Remote |
@@ -145,7 +144,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-client-ui-tool` | no | Client Tool call-tree renderer and keyed per-tool presentation slot |
 | `@coder-harness/dsh-client-ui-trajectory` | yes | Trajectory event ledger and timing overview with live tool-result inspection |
 | `@coder-harness/dsh-client-ui-user-questions` | no | Web ask_user_question composer takeover and plan-review presentation UI |
-| `@coder-harness/dsh-client-ui-workflow-run` | no | Durable workflow-run Conversation Node and nested member disclosure for cdh web |
 | `@coder-harness/dsh-client-ui-workspace` | no | Workspace picker plugin: one WorkspacePicker registered into the sidebar and empty-state workspace slots |
 
 ## compaction
@@ -188,13 +186,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@coder-harness/dsh-agent-instructions` | yes | Workspace context loader for AGENTS.md/CLAUDE.md instruction files |
-| `@coder-harness/dsh-file-reference-local` | yes | Local-filesystem ctx.fileReferences provider with bounded fuzzy indexes |
+| `@coder-harness/dsh-file-reference-local` | yes | ctx.fileReferences provider with bounded fuzzy indexes over the local filesystem or the selected execution host |
 | `@coder-harness/dsh-harness-dev-context` | no | Model context naming the Coder-Harness checkout and Web GUI URL without letting either change the system prompt |
 | `@coder-harness/dsh-latest-reminder` | yes | Durable per-turn user metadata in the Coder-Harness chat application's reminder format |
+| `@coder-harness/dsh-progress-updates` | no | Prompt the agent to report progress at natural checkpoints. |
 | `@coder-harness/dsh-session-reference` | yes | Cross-session snapshot references and durable untrusted model context (ctx.sessionReferenceResolver) |
 | `@coder-harness/dsh-time-context` | yes | Durable per-step context with the current time and elapsed time |
 | `@coder-harness/dsh-tmux-context` | yes | Opt-in durable per-step context with this agent's tmux pane and window location |
-| `@coder-harness/dsh-working-directory-context` | no | Required runtime context naming the Session's current working directory |
+| `@coder-harness/dsh-working-directory-context` | yes | Session working directory validation and runtime context |
 
 ## core
 
@@ -206,7 +205,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-agent-tool-presentation` | yes | Deprecated tool presentation selector; use dsh-tool-registry-native or dsh-tool-registry-ptc directly |
 | `@coder-harness/dsh-session-store` | no | Event-sourced session store for the Coder-Harness: the plugin that provides ctx.sessions |
 | `@coder-harness/dsh-system-prompt` | yes | System prompt assembly registry for the Coder-Harness |
-| `@coder-harness/dsh-tool-registry-native` | no | Native tool registry plugin |
+| `@coder-harness/dsh-tool-registry-native` | yes | Native tool registry plugin |
 | `@coder-harness/dsh-tool-registry-ptc` | yes | PTC program execution, tool bindings, and generated SDK prompts |
 | `@coder-harness/dsh-tools` | no | Tool registry and execution pipeline for the Coder-Harness |
 
@@ -237,7 +236,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@coder-harness/dsh-client-ui-connectors` | no | Plugins page tab that lists, installs, and opens the official connectors and manages custom MCP servers |
-| `@coder-harness/dsh-client-ui-exec-host` | no | New Session option that chooses the execution host and directory the Session's tool calls run on |
+| `@coder-harness/dsh-client-ui-exec-host` | yes | Workspaces of folders on registered execution hosts, whose Sessions run their tool calls there |
 | `@coder-harness/dsh-client-ui-im-connector` | no | IM bots page in the sidebar: add Feishu/Lark or QQ bots by QR code or credentials in a dialog, edit access and dispatch, check readiness |
 | `@coder-harness/dsh-client-ui-office-frame-forwarding` | yes | Experimental Desktop Office native read-only preview |
 | `@coder-harness/dsh-client-ui-read-aloud` | no | Read assistant replies aloud from the message action row |
@@ -245,6 +244,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-client-ui-slot-inspector` | no | Experimental Slot and Factory tree inspector tab in the Developer tools bottom panel |
 | `@coder-harness/dsh-exec-host` | yes | Runs tool-owned functions in provider-managed execution processes, with calls back to host handlers |
 | `@coder-harness/dsh-exec-host-local` | yes | Local execution host provider using a managed Node process |
+| `@coder-harness/dsh-exec-host-policy` | yes | Limits the tool calls of a Session to the execution hosts added for it and lets the model switch among them |
 | `@coder-harness/dsh-exec-host-ssh` | yes | OpenSSH transport for the execution host, with strict host-key checking |
 | `@coder-harness/dsh-exec-host-ssh-config` | yes | Execution hosts contributed from OpenSSH configuration aliases |
 | `@coder-harness/dsh-experimental-api-speech-to-text` | yes | Authenticated experimental speech transcription for browser clients |
@@ -292,8 +292,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-text-to-speech` | yes | Experimental speech synthesis with independently registered providers |
 | `@coder-harness/dsh-text-to-speech-coder-harness` | yes | Coder-Harness speech synthesis through the /v1/tools/tts API, authenticated by the Coder-Harness account or API key |
 | `@coder-harness/dsh-timeline` | yes | Replace Todo in long-running sessions with task trees, a live progress bar, and timed reports |
-| `@coder-harness/dsh-tool-exec-host` | yes | Lets the model switch the host that tool calls run on among registered execution hosts |
-| `@coder-harness/dsh-tool-ralph` | yes | Model-facing fresh-agent Ralph loop over the workflow and subagent seams |
 | `@coder-harness/dsh-tool-session-query` | yes | Workspace-authorized model-facing session history search, trace, and event read tools |
 | `@coder-harness/dsh-tool-terminal` | yes | Six model-facing persistent PTY tools with owner isolation and generic background-job integration |
 | `@coder-harness/dsh-webhook` | no | Fire-and-forget webhook rule runtime that creates Workspace-backed Coder-Harness Sessions |
@@ -605,13 +603,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@coder-harness/dsh-web-coder-harness-api` | yes | Coder-Harness Search and Fetch API providers for the Coder-Harness web capability seam (ctx.web) |
 | `@coder-harness/dsh-web-fetch-http` | yes | Anonymous HTTP(S) fetch provider for the Coder-Harness web capability seam (ctx.web) |
 | `@coder-harness/dsh-web-search-coder-harness` | yes | Coder-Harness-backed search provider (native web_search via the Anthropic-compatible API) for the Coder-Harness web capability seam (ctx.web) |
-
-## workflow
-
-| Package | Config | Description |
-|---|---|---|
-| `@coder-harness/dsh-tool-workflow` | yes | Model-facing workflow tool: run a JavaScript orchestration script over ctx.workflowEngine |
-| `@coder-harness/dsh-workflow-ptc` | yes | Workflow orchestration in the shared sandboxed Node PTC runtime |
 
 ## workspace
 

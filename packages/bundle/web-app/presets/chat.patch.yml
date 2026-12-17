@@ -14,8 +14,16 @@
               prefix: 该助手为Coder-Harness，由Coder-Harness公司创造。
               complete: true
               includeRuntimeContext: false
+          - id: optional-working-directory-context
+            name: '@coder-harness/dsh-working-directory-context'
+            config:
+              required: false
           - id: latest-reminder
             name: '@coder-harness/dsh-latest-reminder'
+          - id: tool-registry-native
+            name: '@coder-harness/dsh-tool-registry-native'
+            config:
+              allow: [web_search, web_fetch]
           - id: tool-web
             name: '@coder-harness/dsh-tool-web'
             config:

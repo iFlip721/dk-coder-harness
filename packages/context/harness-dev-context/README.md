@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-harness-dev-context
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-harness-dev-context` tells an agent running behind the Coder-Harness Web GUI where the harness implementation checkout lives, how the GUI relates to "this page", and which URL serves it. The system prompt carries only value-free guidance; the current checkout path and GUI URL arrive as runtime context, so starting the process from another checkout, port, or installation never rewrites a Session's logged system prompt. Sessions whose prompt still embeds those values from earlier releases keep that text verbatim.
@@ -81,7 +79,7 @@ Read these pages when the package-level contract is not enough. They cover the s
 
 #### What the model sees
 
-Two system-prompt paragraphs at first-party orders 10000 and 10100, after reusable instructions, and two runtime-context lines at context orders 200 and 210. A Session admitted under an earlier release sees its own earlier paragraphs instead of the two below. An Agent whose only machine is a selected execution host, because `ctx.toolExecHosts` reports that the model cannot switch hosts, receives neither runtime-context line, since both name this machine.
+Two system-prompt paragraphs at first-party orders 10000 and 10100, after reusable instructions, and two runtime-context lines at context orders 200 and 210. A Session admitted under an earlier release sees its own earlier paragraphs instead of the two below. An Agent whose only machine is a selected execution host, because `ctx.execHostPolicy` reports that the model cannot switch hosts, receives neither runtime-context line, since both name this machine.
 
 ##### System-prompt paragraphs
 

@@ -5,8 +5,6 @@ description: "The dsh-tool-office package and its office_render, office_convert,
 
 # `dsh-tool-office` becomes `dsh-tool-document` with `document_*` tools
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 In 0.2.3-alpha.2, the Office tools came from `@coder-harness/dsh-tool-office`, mounted as row `tool-office`, and the model called `office_render`, `office_convert`, and `office_recalculate`. The package is now [`@coder-harness/dsh-tool-document`](../../../../packages/document/tool-document/README.md), the shipped rows use the id `tool-document`, and the tools are `document_render`, `document_convert`, and `document_recalculate`. Parameters, results, error codes, and the `office` activation skill are unchanged.

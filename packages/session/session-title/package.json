@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-session-title",
   "description": "Log-backed session title service and provider registry for the Coder-Harness",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

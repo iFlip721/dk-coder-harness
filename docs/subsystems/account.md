@@ -1,7 +1,5 @@
 # Coder-Harness Account
 
-English | [中文](account.zh.md)
-
 The account service of [dsh-coder-harness-account](../../packages/account/coder-harness-account) signs the user in through the system browser, stores the resulting grant as a credential record of the [credential seam](credentials.md), and releases per-request account credentials to Host consumers. Consumers name the destination of one request and receive the headers that request carries; they never read the stored token, choose its header, or decide which origin may receive it. Clients observe account state through the `account` Remote namespace, which carries no credential.
 
 Source: [`packages/account/coder-harness-account/src/index.ts`](../../packages/account/coder-harness-account/src/index.ts)

@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh",
   "description": "cdh CLI: profile launch, plugin management, and configuration inspection",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -55,6 +55,7 @@
     "@coder-harness/dsh-official-bundles": "workspace:*",
     "@coder-harness/dsh-persona": "workspace:*",
     "@coder-harness/dsh-plan-mode": "workspace:*",
+    "@coder-harness/dsh-progress-updates": "workspace:*",
     "@coder-harness/dsh-pwsh-local": "workspace:*",
     "@coder-harness/dsh-pwsh-sandbox": "workspace:*",
     "@coder-harness/dsh-schedule": "workspace:*",
@@ -91,9 +92,7 @@
     "@coder-harness/dsh-tool-subagent-control": "workspace:*",
     "@coder-harness/dsh-tool-todo": "workspace:*",
     "@coder-harness/dsh-tool-web": "workspace:*",
-    "@coder-harness/dsh-tool-workflow": "workspace:*",
     "@coder-harness/dsh-web-app": "workspace:*",
-    "@coder-harness/dsh-workflow-ptc": "workspace:*",
     "@coder-harness/schemastery": "workspace:~",
     "commander": "^15.0.0",
     "js-yaml": "^4.3.2",
@@ -107,7 +106,6 @@
     "@coder-harness/dsh-experimental-auto-review": "workspace:*",
     "@coder-harness/dsh-experimental-cot-translation-bundle": "workspace:*",
     "@coder-harness/dsh-experimental-badge-skill-bundle": "workspace:*",
-    "@coder-harness/dsh-experimental-ralph-bundle": "workspace:*",
     "@coder-harness/dsh-experimental-session-titles-bundle": "workspace:*",
     "@coder-harness/dsh-experimental-terminal-bundle": "workspace:*",
     "@coder-harness/dsh-experimental-liveshare": "workspace:*",
@@ -127,7 +125,6 @@
     "@coder-harness/dsh-skill-badge": "workspace:*",
     "@coder-harness/dsh-webhook-github": "workspace:*",
     "@coder-harness/dsh-webhook": "workspace:*",
-    "@coder-harness/dsh-tool-ralph": "workspace:*",
     "@coder-harness/dsh-hooks-codex": "workspace:*",
     "@coder-harness/dsh-hooks-claude-code": "workspace:*",
     "@agentclientprotocol/sdk": "1.4.0",

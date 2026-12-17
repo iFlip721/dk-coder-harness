@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-session-query
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-session-query` lets application code list, filter, read, and search session history, inspect bounded event context, and trace session or event relationships. Reads prefer live sessions over persisted copies and return detached clones from one consistent observation. Exact reads, filters, and traces work with any supported storage setup; ranked full-text search requires a backend such as `dsh-session-query-sqlite`. Use it when application code needs programmatic access to the history presented to the model.
@@ -116,7 +114,7 @@ The service registers the `sessionListMetadata` projection for Session blankness
 
 `observeSession` builds point observations without a listing preflight. A live observation fixes its cut as the current log length and materializes `events` on first read, so header-, cursor-, or projection-only consumers never copy the log; the log only appends, so a late first read still yields exactly that prefix. The cold path stats the stored session first and consults its own bounded cache keyed by the persistence instance and the `stat` revision: an unchanged revision reuses the opened read-only data without re-reading the log; a changed revision, or a replaced persistence instance, reopens the log through `ctx.sessionData.open(id, { mode: 'read' })` and replaces the entry. Without a mounted `sessionData` provider, a cold observation fails with `SESSION_QUERY_PERSISTENCE_FAILED`. The cache holds `preparedSessionCacheSize` entries with least-recently-used eviction, entries pinned by active observation leases are never evicted, and a session that goes live mid-read retries the live path.
 
-A cold `SessionObservation` reports `persistedEventCount` to separate the stored prefix from the in-memory interrupted-turn repairs in `events`. Fork callers keep those repairs in the child's suffix. A live observation omits the field, since a live log carries no read-time repairs.
+A cold `SessionObservation` reports `persistedEventCount` to separate the stored prefix from the in-memory interrupted-turn repairs in `events`. A fork selects its cut below that count: `ReadonlySessionData.fork` rejects a cut at or beyond it, so a child never inherits those repairs. A live observation omits the field, since a live log carries no read-time repairs.
 
 Every observation exposes a `ReadonlySessionData` as `data`: cold data reflects the observed log, while live data is the Session's forwarding view and can advance beyond `cursor`. The observation's events, cursor, revision, stored-event count, and projection baseline remain fixed. Any data reads a state registered on its `sessionData` service by key with `observation.data.getState(key)`; registered projections are read with `sessionProjections.getProjections(observation.data, keys?)` or a registration handle.
 

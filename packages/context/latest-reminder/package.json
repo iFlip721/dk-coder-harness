@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-latest-reminder",
   "description": "Durable per-turn user metadata in the Coder-Harness chat application's reminder format",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

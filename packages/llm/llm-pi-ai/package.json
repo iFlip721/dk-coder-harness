@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-llm-pi-ai",
   "description": "pi-ai-backed Coder-Harness adapter for the Coder-Harness LLM seam (design-verification twin of dsh-llm-coder-harness)",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

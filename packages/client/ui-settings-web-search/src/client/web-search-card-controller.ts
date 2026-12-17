@@ -1,15 +1,6 @@
 /**
- * The web search and fetch page's staged form over the `web` settings
- * namespace, whose `searchProvider` and `fetchProvider` the two provider menus
- * write.
- *
- * A selection equal to the deployment's composed value clears the override
- * instead of storing a copy of it, and while the deployment composes no
- * provider for a capability its menu also offers automatic selection, which
- * clears the override. The menus offer the providers the Host reports through
- * `web/listProviders`, the official ones first in a fixed order and the rest
- * in registration order, plus a selected id the Host no longer registers. A
- * failed read is reported on the page with a retry.
+ * Stages provider selection changes. Selecting a deployment default clears the override.
+ * @see [Understand the implementation](../../README.md#understand-the-implementation)
  */
 
 import type { Context as ClientContext } from '@coder-harness/cordis'

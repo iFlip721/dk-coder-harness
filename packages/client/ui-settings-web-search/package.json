@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-client-ui-settings-web-search",
   "description": "Settings page for web search and fetch on the cdh web client's Plugins page: the Search and Fetch provider menus, the Coder-Harness Search API result count, Coder-Harness Search and Fetch API billing, and legacy Messages search settings",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

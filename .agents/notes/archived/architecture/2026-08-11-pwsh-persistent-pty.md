@@ -3,8 +3,6 @@
 Status: implemented
 Archived: 2026-09-04
 
-English | [中文](2026-08-11-pwsh-persistent-pty.zh.md)
-
 ## Problem
 
 The harness had no persistent shell on Windows. The persistent `bash` stack was POSIX-only by construction: `@coder-harness/dsh-subprocess-local` threw at terminal allocation (`createProcessInspector()` rejected win32), `@coder-harness/dsh-terminal-bash` was bash-shaped (`/bin/bash` defaults, `PS1`/`PROMPT_COMMAND` environment markers), `@coder-harness/dsh-tool-bash-persistent` wrapped commands in bash syntax, and every pty test skipped on win32. The one-shot `pwsh` tool (`@coder-harness/dsh-tool-pwsh` over `@coder-harness/dsh-pwsh-local`) already ran on Windows, but each call started a fresh `pwsh -Command` process: cwd, `$env:` variables, functions, and interactive children ended with the call, and its README recorded "No persistent shell or PTY" as deferred work.

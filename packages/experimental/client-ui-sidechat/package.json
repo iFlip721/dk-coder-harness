@@ -1,6 +1,6 @@
 {
   "name": "@coder-harness/dsh-client-ui-sidechat",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "description": "Branch the conversation at its current point into a side conversation that opens in the right Sidebar",
   "type": "module",
   "repository": {
@@ -82,7 +82,6 @@
   "license": "MIT",
   "peerDependencies": {
     "@coder-harness/cordis": "workspace:~",
-    "@coder-harness/dsh-agent": "workspace:*",
     "@coder-harness/dsh-session": "workspace:*",
     "@coder-harness/dsh-session-store": "workspace:*",
     "@coder-harness/dsh-session-query": "workspace:*"

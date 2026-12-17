@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-working-directory-context",
-  "description": "Required runtime context naming the Session's current working directory",
-  "version": "0.3.0-rc.2",
+  "description": "Session working directory validation and runtime context",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -34,8 +34,12 @@
   "peerDependencies": {
     "@coder-harness/cordis": "workspace:~",
     "@coder-harness/dsh-agent": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
     "@coder-harness/dsh-system-prompt": "workspace:*",
     "@coder-harness/dsh-working-directory": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~"
   },
   "devDependencies": {
     "@coder-harness/cordis": "workspace:~",
@@ -47,12 +51,13 @@
     "@coder-harness/dsh-brand": "workspace:*",
     "@coder-harness/dsh-fs-local": "workspace:*",
     "@coder-harness/dsh-llm": "workspace:*",
+    "@coder-harness/dsh-scope": "workspace:*",
     "@coder-harness/dsh-session": "workspace:*",
     "@coder-harness/dsh-session-data-persisted": "workspace:*",
     "@coder-harness/dsh-session-projection": "workspace:*",
     "@coder-harness/dsh-session-store": "workspace:*",
     "@coder-harness/dsh-system-prompt": "workspace:*",
-    "@coder-harness/dsh-tool-exec-host": "workspace:*",
+    "@coder-harness/dsh-exec-host-policy": "workspace:*",
     "@coder-harness/dsh-tool-registry-native": "workspace:*",
     "@coder-harness/dsh-tools": "workspace:*",
     "@coder-harness/dsh-working-directory": "workspace:*"

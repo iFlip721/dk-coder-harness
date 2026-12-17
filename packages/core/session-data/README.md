@@ -5,8 +5,6 @@ kind: "package-library"
 
 # @coder-harness/dsh-session-data
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-session-data` defines what a Session is built from: `ReadonlySessionData` and `SessionData` carry one Session's header, inherited cut, and event log, plus the write handle that stores appended events. Any data reads the states registered on its service, folded incrementally over its own log, and forks child data at an inclusive event. `SessionDataService` is the abstract `ctx.sessionData` service whose provider creates and opens data. The package is a library with no plugin row; it also augments the `Session` interface with `readonlyView` and the `SessionStore` interface with `prepare`.
@@ -70,7 +68,7 @@ const entry = session.readonlyView().getState('turnCount')
 
 ### Fork child data
 
-`fork(childId, { at, meta? })` creates writable child data through the `sessionData` service of the data's context. The child log inherits events `[0..at]`, marks the inherited cut, and closes a turn left open at `at` with forked results; the backend receives the complete child log at creation. The child header inherits the source `cwd` unless `meta.cwd` overrides it; other header fields come only from `meta`. For read-only data the shared parent prefix ends at `persistedEventCount` when that is smaller than `at + 1`. Hand the child to `ctx.agents.createFromData(child, { mode: 'create', ... })`.
+`fork(childId, { at, meta? })` creates writable child data through the `sessionData` service of the data's context. The child log inherits events `[0..at]`, marks the inherited cut, and closes a turn left open at `at` with forked results; the backend commits the complete child log at creation. The child header inherits the source `cwd` unless `meta.cwd` overrides it; other header fields come only from `meta`. The shared parent prefix ends at `at + 1`, the child's `inheritedEventCount`; a cut at or beyond `persistedEventCount` is not stored and is rejected with `SessionForkError` code `INVALID_BOUNDARY`. Hand the child to `ctx.agents.createFromData(child, { mode: 'create', ... })`.
 
 ### Errors
 

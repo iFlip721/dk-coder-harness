@@ -259,7 +259,7 @@ describe('SidebarRoot shell', () => {
     vi.stubEnv('DSH_CLIENT_COMMIT_HASH', '0123456')
     vi.stubEnv('DSH_CLIENT_GIT_DIRTY', 'true')
     vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3-rc.4')
-    const { container } = render(<SidebarRoot
+    render(<SidebarRoot
       drawer={false} animating={false}
       collapsed={false} width={300}
       useSessions={neverHook} useSessionStatus={useSessionStatus} useSessionRetainInfo={neverHook}
@@ -276,7 +276,6 @@ describe('SidebarRoot shell', () => {
 
     expect(screen.getByText('Coder-Harness Local Build')).toBeTruthy()
     expect(screen.getByText('1.2.3-rc.4-0123456-dirty')).toBeTruthy()
-    expect(container.querySelector('svg')).not.toBeNull()
   })
 
   it.each([
@@ -342,15 +341,6 @@ describe('SidebarRoot shell', () => {
     await act(async () => { fireEvent.click(screen.getByText('1.2.3-abcdef0')) })
     expect(copiedToasts()).toEqual([])
 
-    // The fallback mark copies too, and its click still reaches document.
-    const documentClick = vi.fn()
-    document.addEventListener('click', documentClick)
-    const mark = screen.getByText('Coder-Harness Local Build').closest('[aria-hidden]')!.querySelector('svg')!
-    await act(async () => { fireEvent.click(mark) })
-    document.removeEventListener('click', documentClick)
-    expect(documentClick).toHaveBeenCalledOnce()
-    expect(writeText).toHaveBeenCalledTimes(3)
-    expect(copiedToasts()).toEqual(['Version copied'])
     expect(startSession).not.toHaveBeenCalled()
 
     // The rest of the brand button still starts a session.
@@ -475,6 +465,10 @@ it('keeps the macOS sidebar toggle in its top strip', () => {
   expect(screen.getAllByRole('button', { name: 'New session' })).toHaveLength(1)
   expect(screen.getByTestId('custom-brand-mark')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'New session' }))
+  expect(document.querySelector('[data-window-drag]')?.className).toContain('topStrip')
+  cleanup()
+  mountShell({ collapsed: true, width: 0 })
+  expect(document.querySelector('[class*="topStrip"]')?.hasAttribute('data-window-drag')).toBe(false)
 })
 
 it('wires the shell.leading controls to the shared sidebar actions', () => {

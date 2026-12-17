@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { addPreviewLink, catalogFiles, groupDiffs, readableUnits, renderSnapshotDiffPage, sideBySide } from './snapshot-diff-page.ts'
-
 const limits = { context: 1, rows: 100, wordDiffChars: 100, timeoutMs: 5000 }
 const text = (...lines: string[]) => [lines.map(line => `${line}\n`).join('')]
 
@@ -102,7 +101,6 @@ describe('snapshot diff page', () => {
       toolSchemas: 'snapshots/web/fresh-round-trip/tool-schemas.expected.json',
     })
   })
-
   it.each([
     ['a non-string source', 'profile: sdk\nheader:\n  toolSchemasSource: 1\n', 'snapshots/sdk/text-turn/snapshot.yml: header.toolSchemasSource must be a non-empty string'],
     ['an empty source', 'header:\n  systemPromptSource: ""\n', 'header.systemPromptSource must be a non-empty string'],

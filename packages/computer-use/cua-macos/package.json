@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-cua-macos",
   "description": "macOS native provider for shared Computer Use application and window objects",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -38,7 +38,6 @@
     "native/LICENSE.computer-use-icon",
     "native/upstream.json",
     "native/README.md",
-    "native/README.zh.md",
     "native/protocol.schema.json",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",

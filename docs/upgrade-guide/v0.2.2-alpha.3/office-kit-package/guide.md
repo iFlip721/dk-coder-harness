@@ -5,8 +5,6 @@ description: "`@coder-harness/dsh-office-kit` replaces `@coder-harness/dsh-offic
 
 # `@coder-harness/dsh-office-kit` replaces `@coder-harness/dsh-office-to-pdf`
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 The Office conversion provider moved from `@coder-harness/dsh-office-to-pdf` to `@coder-harness/dsh-office-kit`. Compositions, plugins, and Clients that name the old package, service, Remote methods, or exported symbols are affected:

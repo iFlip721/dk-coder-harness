@@ -5,8 +5,6 @@ description: "The @coder-harness/dsh-tool-cordis/host plugin entry is removed; c
 
 # Host inspect providers move into `cordis-host-runner`
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 `@coder-harness/dsh-tool-cordis/host` no longer exists. `@coder-harness/dsh-cordis-host-runner` now registers the Host inspect providers (`Service`, `Event`, `Config`, `Runtime`, and `Tool`) when it mounts, so a composition no longer mounts a separate providers row. The `@coder-harness/dsh-tool-cordis` row in each agent preset still registers `cordis_inspect`. Shipped profiles are already updated. A custom `cordis.yml`, patch, or overlay that names `@coder-harness/dsh-tool-cordis/host` fails to load that row after the upgrade, and code that imports the subpath fails to resolve it.

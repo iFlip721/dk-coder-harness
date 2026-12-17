@@ -3,8 +3,6 @@
 
 # Experimental Plugin Record Catalog
 
-English | [中文](experimental-persistence-catalog.zh.md)
-
 These current-source PluginRecordMap declarations describe ignorable, log-only records owned by experimental packages. Payload annotations link to their owning source without expanding referenced types. Records stay outside the known-event set, persistence schema fingerprints, and compatibility history; format migrations retain them on a best-effort basis.
 
 Run `pnpm run gen-persistence-catalog` to regenerate both persistence catalogs, their language pairs, and associated artifacts. `pnpm run verify-persistence-catalog` checks all generated files.
@@ -14,6 +12,7 @@ Shared Session event declarations and resolved schemas appear in the [Session pe
 | Record | Owner | Purpose | Payload and source |
 |---|---|---|---|
 | `plugin:client-ui-sidechat/forked` | `@coder-harness/dsh-client-ui-sidechat` | A side conversation forked from the Session carrying the record. | <code>SidechatForkedRecord</code> · [`packages/experimental/client-ui-sidechat/src/types.ts`](../packages/experimental/client-ui-sidechat/src/types.ts) |
+| `plugin:exec-host-policy/allowed-hosts` | `@coder-harness/dsh-exec-host-policy` | The machines a Session's tool calls may run on; the last record of a log decides. | <code>AllowedHostsRecord</code> · [`packages/experimental/exec-host-policy/src/selection.ts`](../packages/experimental/exec-host-policy/src/selection.ts) |
 | `plugin:client-ui-forge/worktree` | `@coder-harness/dsh-experimental-client-ui-forge` | A request, withdrawal, or creation of the worktree a Session starts in. | <code>WorktreeRecord</code> · [`packages/experimental/client-ui-forge/src/types.ts`](../packages/experimental/client-ui-forge/src/types.ts) |
 | `plugin:forge-session/binding` | `@coder-harness/dsh-experimental-forge-session` | A caller or discovery action that binds, restores, or hides one change request. | <code>BindingRecord</code> · [`packages/experimental/forge-session/src/types.ts`](../packages/experimental/forge-session/src/types.ts) |
 | `plugin:translator/request` | `@coder-harness/dsh-experimental-translator` | Provider-independent translation input, retained before dispatch. | <code>TranslationRequestRecord</code> · [`packages/experimental/translator/src/types.ts`](../packages/experimental/translator/src/types.ts) |

@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-client-modules
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 `dsh-client-modules` turns a plugin package's `dsh.client` declaration into a loadable browser bundle: the host half scans enabled Loader entries and composes the boot graph, an available Web carrier serves each bundle over `/plugins`, and a shell-owned carrier dispatches the same exact bundle responses through `fetchBundle()`. The browser half loads those bundles lazily on demand. Plugin bundles execute lazily — running a bundle only registers a factory, and module side effects run at materialization — so nothing runs until a plugin is first used. Everything here is browser-kernel machinery; the model never sees it.
@@ -147,7 +145,8 @@ The host contributes structured index rows that inject, into `<head>`: the `wind
 | [`src/config-projection.ts`](src/config-projection.ts) | Host projection of volatile Config fields with secrets removed |
 | [`src/config-sync.ts`](src/config-sync.ts) | Host publication of each graph row's synced values and their `loader/volatile-update` watches |
 | [`src/client/entry-lifecycle.ts`](src/client/entry-lifecycle.ts) | Loader fiber teardown through the registry |
-| [`src/client/manifest.ts`](src/client/manifest.ts) | Wire types, boot-manifest parsing, and the `dsh.client` declaration parser |
+| [`src/protocol.ts`](src/protocol.ts) | Wire types, boot-manifest parsing, and the `dsh.client` declaration parser, compiled by both the Host and Client projects |
+| [`src/client/manifest.ts`](src/client/manifest.ts) | Client-only module-system types and the `ctx.modules` declaration |
 
 </details>
 

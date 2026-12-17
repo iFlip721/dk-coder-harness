@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-client-ui-user-questions
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 The Web client shows an agent's question beside the chat input. Users choose options, enter text, skip questions, and submit one answer batch. A timed card counts down; focus pauses it, editing or `Take time` holds it, and expiry lets the agent continue while the question stays answerable. Closing a card linked to a tool call hides it; its tool row reopens it and later shows recorded answers. The Host preserves the question across restart, while this browser preserves unfinished input across reload.
@@ -48,6 +46,8 @@ A `plan-review` intent — set by `dsh-plan-mode` on the `exit_plan_mode` review
 An answer field autofocuses only when its answer channel is ready and no countdown exists. Custom-answer focus survives Enter navigation between option questions; navigation resets the question scroll position and collapses expanded copy. Manual focus and blur during the claim handshake are retained: the countdown starts paused only if the answer surface still has focus when the remaining duration arrives.
 
 Returning a local answer does not release its foreground claim: the Host closes that stream after accepting the waterfall outcome. The plugin owns the claim through this delivery interval. Explicit delegation releases it before calling the next answerer, and plugin disposal cancels any remaining claims.
+
+A blocking question with `timeout.id` shows a separate countdown to rejection. Switching to its Session, moving the pointer inside the card, or using the keyboard in the card asks the Host to disable expiry permanently. Each tab clears its countdown when `watchTimeout` confirms the hold. A tab whose `watchTimeout` stream failed keeps its countdown and clears it when its own `holdTimeout` call succeeds. Reconnecting tabs receive the same state. Only the Host decides when the question expires.
 
 The card has two sources. A live Host request creates it and carries the answer back. For a timed request, the Client first opens the question-owned `attachWait` stream and derives a local deadline from its remaining-duration frame. The card remains live while that first frame is pending. The claim lasts until the request settles or the Client disconnects, including while the panel is hidden. The card owns the countdown; at zero it rejects with `ASK_TIMED_OUT` and stays available. Once the projection lists the call as continued, answers use the `answer` Remote method. Card removal follows the projection, and plugin teardown releases its requests and claims.
 

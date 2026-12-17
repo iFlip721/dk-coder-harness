@@ -1,7 +1,7 @@
 {
   "name": "@coder-harness/dsh-tool-registry-native",
   "description": "Native tool registry plugin",
-  "version": "0.3.0-rc.2",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
@@ -34,6 +34,9 @@
   "peerDependencies": {
     "@coder-harness/cordis": "workspace:~",
     "@coder-harness/dsh-tools": "workspace:*"
+  },
+  "dependencies": {
+    "@coder-harness/schemastery": "workspace:~"
   },
   "devDependencies": {
     "@coder-harness/cordis": "workspace:~",

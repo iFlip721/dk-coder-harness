@@ -5,8 +5,6 @@ description: "Coder-Harness web search and fetch take their endpoint from the Co
 
 # Coder-Harness web search and fetch follow the Coder-Harness model route
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 

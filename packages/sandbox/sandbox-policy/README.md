@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @coder-harness/dsh-sandbox-policy
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Use this package to apply one file-effect policy to every confined bash, filesystem, and terminal call. Deployments choose a default mode and fallback workspace root, while each session can switch modes independently. Session choices survive restart, and all enforcing capabilities use the same mode and workspace for a call. Before each model request, the model receives the effective policy and workspace without an inventory of mounted capabilities.
@@ -117,7 +115,7 @@ Start with the subsystem reference for the shared vocabulary, then the seam cont
 
 #### What the model sees
 
-One `sandbox:policy` contribution in the current runtime-context snapshot for every agent session. It does not enumerate mounted capabilities. Tool plugins retain operation and escalation guidance, approval policy contributes separately to the same snapshot, and plan guidance remains `dsh-plan-mode`'s system section. While `ctx.toolExecHosts` reports that the model cannot switch hosts and the Session selects an execution host, the `workspace-write` text names that host's directory as the session workspace and lists no additional writable directories of this machine.
+One `sandbox:policy` contribution in the current runtime-context snapshot for every agent session. It does not enumerate mounted capabilities. Tool plugins retain operation and escalation guidance, approval policy contributes separately to the same snapshot, and plan guidance remains `dsh-plan-mode`'s system section. While `ctx.execHostPolicy` reports that the model cannot switch hosts and the Session selects an execution host, the `workspace-write` text names that host's directory as the session workspace and lists no additional writable directories of this machine.
 
 ##### Read-only
 
