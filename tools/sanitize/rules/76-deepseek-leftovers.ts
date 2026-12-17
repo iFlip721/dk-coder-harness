@@ -496,7 +496,6 @@ export const removeUpstreamCitation = defineRule({
   apply: (ctx) =>
     editExact(ctx, [
       { file: 'README.md', from: /## Citation\n\n```bibtex\n@misc\{deepseek-harness[\s\S]*?```\n\n/, to: '' },
-      { file: 'README.zh.md', from: /## 引用\n\n```bibtex\n@misc\{deepseek-harness[\s\S]*?```\n\n/, to: '' },
     ]),
 })
 
@@ -534,8 +533,6 @@ export const removeExternalModelIds = defineRule({
     editExact(ctx, [
       { file: `${PI_AI_CATALOG_GUIDE}/guide.md`, from: /`deepseek-ai\/[^`]+`, /, to: '' },
       { file: `${PI_AI_CATALOG_GUIDE}/guide.md`, from: /On `baseten`, `deepseek-ai\/[^`]+` and `deepseek-ai\/[^`]+` lose `xhigh`\. /, to: '' },
-      { file: `${PI_AI_CATALOG_GUIDE}/guide.zh.md`, from: /`deepseek-ai\/[^`]+`、/, to: '' },
-      { file: `${PI_AI_CATALOG_GUIDE}/guide.zh.md`, from: /`baseten` 上的 `deepseek-ai\/[^`]+` 和 `deepseek-ai\/[^`]+` 取消了 `xhigh` 档位。/, to: '' },
       {
         file: 'packages/llm/llm-pi-ai/tests/fixtures/model-listings/openrouter-2026-09-02.json',
         from: /^ *"hugging_face_id": "deepseek-ai\/[^"]*",\n/m,
