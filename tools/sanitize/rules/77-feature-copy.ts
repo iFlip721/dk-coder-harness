@@ -334,71 +334,32 @@ const APPLY_SPEC: Edit[] = [
   ["await bench(['shell', 'web-deepseek-api'])", "await bench(['shell'])"],
 ]
 
-/** Paragraph-level README edits: [English, Chinese] pairs; each must match once. */
-const README: Array<[en: Edit, zh: Edit]> = [
+/** Paragraph-level README edits; each must match once. */
+const README: Edit[] = [
+  [/^description: "The web search and fetch settings page[^\n]*\n/m, 'description: "The web search and fetch settings page on the dsh web client\'s Plugins page: the Search and Fetch provider menus."\n'],
   [
-    [/^description: "The web search and fetch settings page[^\n]*\n/m, 'description: "The web search and fetch settings page on the dsh web client\'s Plugins page: the Search and Fetch provider menus."\n'],
-    [/^description: "dsh Web 客户端插件页上的网页搜索与获取设置页[^\n]*\n/m, 'description: "dsh Web 客户端插件页上的网页搜索与获取设置页：Search 与 Fetch 提供方下拉框。"\n'],
-  ],
-  [
-    [
       /^Open \*\*Plugins\*\* in the sidebar and select \*\*Web search and fetch\*\*[^\n]*\n/m,
       'Open **Plugins** in the sidebar and select **Web search and fetch** in the Official group to choose the providers web search and web fetch use. The page writes only on save. The page exists while the Host serves the `web` namespace.\n',
     ],
-    [/^在侧栏打开\*\*插件\*\*，在官方分组里选择\*\*网页搜索与获取\*\*[^\n]*\n/m, '在侧栏打开**插件**，在官方分组里选择**网页搜索与获取**，即可选择网页搜索和网页获取使用的提供方。页面只在保存时写入。页面在 Host 服务 `web` 命名空间期间存在。\n'],
-  ],
   [
-    [
       /Under automatic Search selection the section states the Host's choice: [\s\S]*?edited after selecting it\./,
       "Under automatic Search selection the section states the Host's rule: it uses the registered search provider while exactly one is available ([provider selection](../../web/web/README.md#provider-selection)).",
     ],
-    [/搜索为自动选择时，该节说明 Host 的选择：[\s\S]*?都要在选中它之后编辑。/, '搜索为自动选择时，该节说明 Host 的规则：只有一个可用的搜索提供方时使用它（[提供方选择](../../web/web/README.zh.md#provider-selection)）。'],
-  ],
+  [", and Direct fetch's ends by suggesting DeepSeek Fetch API as plain text.", '.'],
+  [/^Under \*\*Web search provider\*\*, DeepSeek Search API[^\n]*\n\n/m, ''],
+  [/^\*\*DeepSeek server-side search\*\* shows its API key[^\n]*\n\n/m, ''],
+  [/^Value fields render the effective value[^\n]*\n/m, 'The provider menus are disabled while a failed save is staged.\n'],
+  [/^A staged edit to a hidden provider's field is kept and saved\.[^\n]*\n/m, 'Nothing is written until **Save**; leaving the page drops the drafts.\n'],
   [
-    [", and Direct fetch's ends by suggesting DeepSeek Fetch API as plain text.", '.'],
-    ['，本机直接获取的说明末尾以纯文本建议改用 DeepSeek Fetch API。', '。'],
-  ],
-  [
-    [/^Under \*\*Web search provider\*\*, DeepSeek Search API[^\n]*\n\n/m, ''],
-    [/^\*\*网页搜索提供方\*\*一节中，DeepSeek Search API[^\n]*\n\n/m, ''],
-  ],
-  [
-    [/^\*\*DeepSeek server-side search\*\* shows its API key[^\n]*\n\n/m, ''],
-    [/^\*\*DeepSeek 服务端搜索\*\*在同样的面板布局中[^\n]*\n\n/m, ''],
-  ],
-  [
-    [/^Value fields render the effective value[^\n]*\n/m, 'The provider menus are disabled while a failed save is staged.\n'],
-    [/^数值字段显示生效值[^\n]*\n/m, '暂存的保存失败时提供方下拉框不可用。\n'],
-  ],
-  [
-    [/^A staged edit to a hidden provider's field is kept and saved\.[^\n]*\n/m, 'Nothing is written until **Save**; leaving the page drops the drafts.\n'],
-    [/^对已隐藏提供方字段的暂存编辑会被保留并保存。[^\n]*\n/m, '点击**保存**之前不会写入任何内容；离开页面即丢弃草稿。\n'],
-  ],
-  [
-    [
       /^The Host half is an empty `apply`[^\n]*\n/m,
       "The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half binds the `web` namespace through `ctx.configForms.get` and keeps one shared `SettingsFormModel` of `ui-primitives` in `WebSearchCardController`. The menus stage `searchProvider` and `fetchProvider` in `web`; a target equal to the composed value stages a reset instead, and so does the **Automatic** entry, which the menu offers while the composed `base` has no value for that field. The provider list comes from `remote.web.listProviders`, which keeps registration order; the controller moves the registered official providers to the front in its fixed order and keeps the rest in Host order. The list is read at construction, on each `web/providers-changed` event, on `connection/reset`, and when the `web` namespace becomes served; only the latest read publishes, a failed read keeps the previous list and sets the snapshot's `providersFailed` until a later read succeeds, and before the first successful answer a menu holds only the selected id. The face's `retryProviders` re-reads through the same sequence and disposal checks. `WebSearchCard` renders the provider menus with one local menu button over the `Menu` primitive. The page registers `WebSearchCard` into the Plugins page's `plugins.item` slot through `ctx.configForms.whileServed([web])`.\n",
     ],
-    [
-      /^宿主半侧是一个空的 `apply`[^\n]*\n/m,
-      '宿主半侧是一个空的 `apply`，只为让本包占一条 Loader 行，客户端模块系统据此送出浏览器半侧。浏览器半侧通过 `ctx.configForms.get` 绑定 `web` 命名空间，在 `WebSearchCardController` 里维护一个 `ui-primitives` 共享的 `SettingsFormModel`。下拉框在 `web` 中暂存 `searchProvider` 和 `fetchProvider`；目标值等于组合值时改为暂存重置；组合的 `base` 对该字段没有值时，下拉框提供**自动选择**项，选中它同样暂存重置。提供方列表来自 `remote.web.listProviders`，该列表保持注册顺序；控制器把已注册的官方提供方按固定顺序移到最前，其余保持 Host 顺序。列表在构造时、每次 `web/providers-changed` 事件、`connection/reset` 以及 `web` 命名空间开始被服务时读取；只有最新一次读取会发布，读取失败时保留上一份列表，并在快照中设置 `providersFailed`，直到之后某次读取成功；首次成功应答前下拉框只包含已选 id。面上的 `retryProviders` 沿用同一套序号与释放检查重新读取。`WebSearchCard` 用基于 `Menu` 基础组件的本地下拉按钮渲染提供方下拉框。页面通过 `ctx.configForms.whileServed([web])` 把 `WebSearchCard` 注册进插件页的 `plugins.item` slot。\n',
-    ],
-  ],
+  [/^- \[credentials\]\(\.\.\/\.\.\/credentials\/README\.md\)[^\n]*\n- \[web-deepseek-api\][^\n]*\n/m, ''],
   [
-    [/^- \[credentials\]\(\.\.\/\.\.\/credentials\/README\.md\)[^\n]*\n- \[web-deepseek-api\][^\n]*\n/m, ''],
-    [/^- \[credentials\]\(\.\.\/\.\.\/credentials\/README\.zh\.md\)[^\n]*\n- \[web-deepseek-api\][^\n]*\n/m, ''],
-  ],
-  [
-    [
       / and so does automatic Search selection when the Host does not register the DeepSeek provider it prefers for the conversation's model\. The line under automatic Search selection is fixed copy that describes the Host with both DeepSeek search providers registered\./,
       ' and so does automatic Search selection.',
     ],
-    [/；Host 没有注册它为会话模型优先选用的 DeepSeek 提供方时，搜索的自动选择同样如此。搜索自动选择下方的说明是固定文案，描述的是两个 DeepSeek 搜索提供方都已注册的 Host。/, '；搜索的自动选择同样如此。'],
-  ],
-  [
-    [/\n- \*\*Billing availability is not shown\*\*[^\n]*\n/, ''],
-    [/\n- \*\*不显示计费方式是否可用\*\*[^\n]*\n/, ''],
-  ],
+  [/\n- \*\*Billing availability is not shown\*\*[^\n]*\n/, ''],
 ]
 
 /**
@@ -424,8 +385,7 @@ export const removeWebSearchAccountSettings = defineRule({
       editCounted(ctx, `${PKG}/tests/controller.client.spec.ts`, CONTROLLER_SPEC),
       editCounted(ctx, `${PKG}/tests/apply.client.spec.ts`, APPLY_SPEC),
       removeTestCases(ctx, [`${PKG}/tests/apply.client.spec.ts`], [/it\('re-reads the credentials when the Host reports/]),
-      editCounted(ctx, `${PKG}/README.md`, README.map(([en]) => en)),
-      editCounted(ctx, `${PKG}/README.zh.md`, README.map(([, zh]) => zh)),
+      editCounted(ctx, `${PKG}/README.md`, README),
     ),
 })
 
@@ -561,30 +521,18 @@ const DESKTOP_SENTENCE: Record<string, string> = {
   pt: ' O novo aplicativo de desktop agora é direcionado a uma ampla gama de usuários, enquanto recursos avançados relacionados ao desenvolvedor podem ser habilitados nas configurações.',
 }
 
-/** Voice input bundle README paragraphs: [English, Chinese] edits. */
-const BUNDLE_README: Array<[en: Edit, zh: Edit]> = [
+/** Voice input bundle README paragraph edits. */
+const BUNDLE_README: Edit[] = [
+  ['composes a speech Service Definition, DeepSeek cloud and local SenseVoice providers,', 'composes a speech Service Definition, the local SenseVoice provider,'],
   [
-    ['composes a speech Service Definition, DeepSeek cloud and local SenseVoice providers,', 'composes a speech Service Definition, the local SenseVoice provider,'],
-    ['组合语音服务定义、DeepSeek 云端与本地 SenseVoice Provider、', '组合语音服务定义、本地 SenseVoice Provider、'],
-  ],
-  [
-    [
       'With a DeepSeek account or API key, cloud recognition is ready and no prompt appears. Without either, a dialog offers Sign in to DeepSeek, Download local model, and Later when the local models need preparation;',
       'When the local models need preparation, a dialog offers Download local model and Later;',
     ],
-    ['有 DeepSeek 账号或 API Key 时，云端识别已就绪，不弹提示。两者都没有且本地模型需要准备时，弹窗提供“登录 DeepSeek”“下载本地模型”和“稍后”；', '本地模型需要准备时，弹窗提供“下载本地模型”和“稍后”；'],
-  ],
   [
-    [
       /^Recognition defaults to Automatic: a signed-in DeepSeek account[^\n]*\n/m,
       'Recognition defaults to Automatic: a ready cloud recognition provider that a plugin registers, otherwise the local SenseVoice provider.\n',
     ],
-    [/^识别服务默认为“自动”：已登录 DeepSeek 账号[^\n]*\n/m, '识别服务默认为“自动”：有插件注册且已就绪的云端识别 Provider 时使用它，否则使用本地 SenseVoice Provider。\n'],
-  ],
-  [
-    ['- The bundle supplies one cloud and one local recognizer.', '- The bundle supplies one local recognizer.'],
-    ['- 此 Bundle 提供一个云端识别器和一个本地识别器。', '- 此 Bundle 提供一个本地识别器。'],
-  ],
+  ['- The bundle supplies one cloud and one local recognizer.', '- The bundle supplies one local recognizer.'],
 ]
 
 /**
@@ -624,8 +572,7 @@ export const rewordAccountFeatureCopy = defineRule({
         json[index]!.push([/("description": )"[^"\n]*"/, `$1${JSON.stringify(BUNDLE_DESCRIPTION[locale])}`])
         return editCounted(ctx, `${VOICE_BUNDLE}/locale/${locale}.json`, json[index]!)
       }),
-      editCounted(ctx, `${VOICE_BUNDLE}/README.md`, BUNDLE_README.map(([en]) => en)),
-      editCounted(ctx, `${VOICE_BUNDLE}/README.zh.md`, BUNDLE_README.map(([, zh]) => zh)),
+      editCounted(ctx, `${VOICE_BUNDLE}/README.md`, BUNDLE_README),
       // The cloud guide link left with the deleted DeepSeek docs URL (rule 78); its case keeps the cost and help checks.
       editCounted(ctx, 'packages/experimental/client-ui-voice-input/tests/cloud.client.spec.tsx', [
         ['explains its current choice, cost, and guide', 'explains its current choice and cost'],

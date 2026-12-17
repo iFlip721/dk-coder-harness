@@ -1,5 +1,6 @@
 import type { Rule } from '../src/rule.ts'
 import { deleteWorkflows } from './00-workflows.ts'
+import { deleteChineseDocs, detachTranslationGates, unlinkChineseDocs } from './08-remove-chinese-docs.ts'
 import { deleteTelemetryDocs, deleteTelemetryPackages, removeTelemetryOptOut, removeTelemetryRows } from './10-remove-telemetry.ts'
 import { deleteDesktopApps, removeDesktopRows } from './20-remove-desktop.ts'
 import { defaultModel, deleteProviderPackages, removeProviderRows } from './30-remove-deepseek-provider.ts'
@@ -89,6 +90,7 @@ import { selfRemoval } from './99-self-removal.ts'
 /** All sanitizer rules, in declaration order. */
 export const rules: Rule[] = [
   deleteWorkflows,
+  deleteChineseDocs,
   deleteTelemetryPackages,
   removeTelemetryRows,
   deleteTelemetryDocs,
@@ -163,6 +165,8 @@ export const rules: Rule[] = [
   removeRouteDocs,
   deleteAccountE2e,
   movePiAiTestsOffDeepSeek,
+  unlinkChineseDocs,
+  detachTranslationGates,
   // Whale artwork; the runner still applies deleteOfficialBrand in the delete phase.
   deleteOfficialBrand,
   removeWhaleMarks,
