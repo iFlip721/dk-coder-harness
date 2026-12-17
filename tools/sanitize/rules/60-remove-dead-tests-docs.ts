@@ -253,6 +253,12 @@ export const removeDeletedPackageMentions = defineRule({
         { file: COMMAND_FEEDBACK_LOADER_SPEC, from: "import { getOrCreateAnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'\n", to: '' },
         { file: COMMAND_FEEDBACK_LOADER_SPEC, from: /^ *const userId = getOrCreateAnonymousUserId\([^\n]*\n/m, to: '' },
         { file: COMMAND_FEEDBACK_LOADER_SPEC, from: '\\nAnonymous user: ${userId}.', to: '' },
+        // The retired-bundle cases list the deleted chat import beside a kept entry, which removeStringEntries leaves.
+        {
+          file: 'packages/boot/app-boot/tests/profile.spec.ts',
+          from: "'@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-deepseek-chat-import',",
+          to: "'@deepseek-ai/dsh-experimental-ralph-bundle',",
+        },
       ]),
       removeTestCases(ctx, [IMAGE_LOADABLE], [/packedPluginInventory\(\)/]),
       removeStringEntries(ctx, ['packages/boot/app-boot/tests/profile.spec.ts', 'packages/client/ui-plugin-manager/tests/components.client.spec.tsx'], names),
@@ -263,11 +269,26 @@ export const removeDeletedPackageMentions = defineRule({
   },
 })
 
+/**
+ * Test cases that read a file of a snapshot case {@link deleteDeadSnapshots} deletes: the corpus check of the snapshot
+ * diff page reads each blank-Session catalog scenario (`sdk/text-turn`, `web/fresh-round-trip`,
+ * `session/ptc-turn-scoped`), and the event-admission case replays `session/workflow-run`. All record a DeepSeek model.
+ * The corpus check was the only reader of the spec's repository `root`, which goes with it.
+ */
+const SNAPSHOT_READERS: Array<[file: string, pattern: RegExp]> = [
+  ['scripts/snapshot-diff-page.spec.ts', /finds both sidecars of the \$title as regular files in the corpus/],
+  ['packages/session/session-persistence-jsonl/tests/current-event-admission.spec.ts', /snapshots\/session\/workflow-run\//],
+]
+
 export const removeDeadSnapshots = defineRule({
   id: 'dead/snapshots',
   phase: 'detach',
-  description: 'Delete recorded-session snapshot cases that reference a deleted package or a DeepSeek model',
-  apply: deleteDeadSnapshots,
+  description: 'Delete recorded-session snapshot cases that reference a deleted package or a DeepSeek model, and the test cases reading them',
+  apply: (ctx) =>
+    mergeResults(
+      deleteDeadSnapshots(ctx),
+      ...SNAPSHOT_READERS.map(([file, pattern]) => removeCountedTestCases(ctx, file, [pattern], 1, { pruneOrphanedHelpers: true })),
+    ),
 })
 
 export const removeDeepSeekDocs = defineRule({

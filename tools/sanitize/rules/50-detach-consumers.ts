@@ -1,4 +1,5 @@
 import { isMap, isScalar } from 'yaml'
+import { dropOrderedGate } from '../src/helpers/gates.ts'
 import { deleteWorkspacePackages, removeDependency, removeTsconfigRefs } from '../src/helpers/json.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editExact } from '../src/helpers/text.ts'
@@ -584,11 +585,10 @@ export const detachDeletedAppGates = defineRule({
         { file: RUN_GATES, from: '    // Stable FIFO starts the longest leaves first; only docs-site-build writes website/.generated.\n', to: '    // Stable FIFO starts the longest leaves first.\n' },
         { file: RUN_GATES, from: /^ {4}pnpmScript\('docs-site-build', [^\n]*\n/m, to: '' },
         { file: RUN_GATES, from: /^ {4}pnpmExec\('docs-site-projection', \[\n[\s\S]*?\n {4}\}\),\n/m, to: '' },
-        // Spec: the doc-sync ordering case names the removed leaf; other cases about these gates are removed below.
-        { file: RUN_GATES_SPEC, from: "'doc-typecheck', 'docs-site-build', 'doc-graphs',", to: "'doc-typecheck', 'doc-graphs'," },
-        { file: RUN_GATES_SPEC, from: "      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'translation-pairing',\n", to: "      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'translation-pairing', 'markdown-wrap',\n" },
+        // Spec: the doc-sync ordering case names the removed leaf (dropOrderedGate below); other cases about these gates are removed.
         { file: RUN_GATES_SPEC, from: "      .filter(gate => gate.id !== 'docs-site-build' && gate.id !== 'electron-install')\n", to: '' },
       ]),
+      dropOrderedGate(ctx, RUN_GATES_SPEC, 'docs-site-build'),
       removeTestCases(ctx, [RUN_GATES_SPEC], [/electron-install|Electron|windows-site|docs-site-build|docs:build/]),
     ),
 })

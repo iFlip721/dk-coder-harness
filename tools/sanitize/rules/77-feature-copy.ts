@@ -72,8 +72,8 @@ type Edit = [from: string | RegExp, to: string, count?: number]
 
 const CONTROLLER: Edit[] = [
   [
-    /^\/\*\*\n \* The web search and fetch page's staged form[\s\S]*?\n \*\/\n/m,
-    "/**\n * The web search and fetch page's staged form over the `web` settings\n * namespace, whose `searchProvider` and `fetchProvider` the two provider menus\n * write.\n *\n * A selection equal to the deployment's composed value clears the override\n * instead of storing a copy of it, and while the deployment composes no\n * provider for a capability its menu also offers automatic selection, which\n * clears the override. The menus offer the providers the Host reports through\n * `web/listProviders`, the official ones first in a fixed order and the rest\n * in registration order, plus a selected id the Host no longer registers. A\n * failed read is reported on the page with a retry.\n */\n",
+    /^\/\*\*\n \* Stages provider, billing and legacy key changes together\.[\s\S]*?\n \*\/\n/m,
+    '/**\n * Stages provider selection changes. Selecting a deployment default clears the override.\n * @see [Understand the implementation](../../README.md#understand-the-implementation)\n */\n',
   ],
   [
     '  SettingsFormModel, settingsNumberField, settingsTextField,\n  type SettingsFieldState, type SettingsFormActions, type SettingsFormShell, type SettingsFormScope,',
