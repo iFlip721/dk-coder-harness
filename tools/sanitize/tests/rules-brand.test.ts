@@ -31,7 +31,7 @@ function upstream(): Record<string, string> {
       '  DSH Local Build\n  DSH Local Build\n  DSH 本地构建\n',
   }
   spec['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx'] = Array.from(
-    { length: 6 },
+    { length: 5 },
     () => "    expect(screen.getByText('DSH Local Build')).toBeTruthy()\n",
   ).join('') + "    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')\n"
   spec['packages/experimental/liveshare/src/client/locales.ts'] = Array.from({ length: 8 }, () => [
@@ -76,7 +76,7 @@ describe('rule 86: display brand', () => {
     const result = await renameDisplayBrand.apply(RepoContext.load(root))
     expect(result.changed).toHaveLength(14 + 13 + 5)
     // The last two terms are the locale-value pass: liveshare's other key and the badge descriptions, eight locales each.
-    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8 + 6 + 24 + 1 + 6 + 1 + 5 + 8 + 8 + 8)
+    expect(result.matched).toBe(2 + 1 + 2 + 2 + 2 + 3 + 8 + 5 + 24 + 1 + 6 + 1 + 5 + 8 + 8 + 8)
     const read = (p: string) => readFileSync(join(root, p), 'utf8')
     expect(read('packages/mcp/mcp-account/tests/account.spec.ts')).toBe("hint: text({ zh: '授权需要在运行 Coder-Harness 的这台电脑上的浏览器中完成。' }),\n")
     expect(read('packages/client/ui-plugin-market/tests/discover.client.spec.tsx')).toContain('running Coder-Harness 0.2.0; it requires Coder-Harness 0.1.0.')
@@ -103,7 +103,7 @@ describe('rule 86: display brand', () => {
       "expect(index).toContain('<meta name=\"apple-mobile-web-app-title\" content=\"Coder-Harness\" />')\n  expect(manifest).toEqual({\n    short_name: 'Coder-Harness',\n  })\n",
     )
     expect(read('packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx')).toBe(
-      Array.from({ length: 6 }, () => "    expect(screen.getByText('Coder-Harness Local Build')).toBeTruthy()\n").join('')
+      Array.from({ length: 5 }, () => "    expect(screen.getByText('Coder-Harness Local Build')).toBeTruthy()\n").join('')
         + "    vi.stubEnv('DSH_CLIENT_VERSION', '1.2.3')\n",
     )
     const liveshare = read('packages/experimental/liveshare/src/client/locales.ts')

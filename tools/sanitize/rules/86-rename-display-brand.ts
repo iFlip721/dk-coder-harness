@@ -58,8 +58,8 @@ const SKILL_BADGE = 'packages/experimental/skill-badge'
 
 /** Display edits whose occurrence count is fixed: [file, from, to, exact count]. */
 const COUNTED: Array<[file: string, from: string | RegExp, to: string, count: number]> = [
-  // Runs after rule 60, which keeps only the cases that do not assert analytics.
-  ['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx', "getByText('DSH Local Build')", `getByText('${BRAND} Local Build')`, 6],
+  // Runs after rule 60, which keeps only the cases that do not assert analytics, and rule 79, which removes the fallback-mark copy check.
+  ['packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx', "getByText('DSH Local Build')", `getByText('${BRAND} Local Build')`, 5],
   // Eight locales, three display keys each, whose test expectations below copy them; the locale-value pass renames the rest.
   [
     `${LIVESHARE}/src/client/locales.ts`,
