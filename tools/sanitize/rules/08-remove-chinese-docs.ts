@@ -1,6 +1,7 @@
 import { posix } from 'node:path'
 import { SanitizeError } from '../src/context.ts'
 import type { RepoContext } from '../src/context.ts'
+import { dropOrderedGate } from '../src/helpers/gates.ts'
 import { deletePaths } from '../src/helpers/paths.ts'
 import { editCounted, editExact, replaceText } from '../src/helpers/text.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
@@ -130,11 +131,6 @@ export const detachTranslationGates = defineRule({
         { file: 'package.json', from: '    "verify-translation-prompt": "tsx scripts/verify-translation-prompt.ts",\n', to: '' },
         { file: 'scripts/run-gates.ts', from: /^ {4}pnpmScript\('translation-pairing', [^\n]*\n/m, to: '' },
         { file: 'scripts/run-gates.ts', from: /^ {4}pnpmScript\('translation-prompt', [^\n]*\n/m, to: '' },
-        {
-          file: 'scripts/run-gates.spec.ts',
-          from: "    expect(ids.slice(0, 11)).toEqual([\n      'doc-typecheck', 'doc-graphs', 'cli-help', 'markdown-links', 'type-equivalence',\n      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'translation-pairing', 'markdown-wrap',\n",
-          to: "    expect(ids.slice(0, 10)).toEqual([\n      'doc-typecheck', 'doc-graphs', 'cli-help', 'markdown-links', 'type-equivalence',\n      'cordis-catalog', 'cordis-inspect-catalog', 'workflow-guest', 'mermaid', 'markdown-wrap',\n",
-        },
         { file: DOC_STANDARD_SPEC, from: "    expect(skill).toContain('session-persistence-jsonl/README.zh.md')\n", to: '' },
         {
           file: DOC_STANDARD_SPEC,
@@ -145,6 +141,7 @@ export const detachTranslationGates = defineRule({
         { file: DOC_STANDARD_SPEC, from: 'expect(files.length).toBe(readCurrentSessionFormatVersion(root) * 2)', to: 'expect(files.length).toBe(readCurrentSessionFormatVersion(root))' },
         { file: DOC_STANDARD_SPEC, from: /\ndescribe\('reference-example README pair', \(\) => \{\n[\s\S]*?\n\}\)\n/, to: '' },
       ]),
+      dropOrderedGate(ctx, 'scripts/run-gates.spec.ts', 'translation-pairing'),
       // Eight product-identifier cases read a deleted translation; one import-rewrite case names one.
       editCounted(ctx, 'scripts/rescope-vendor.spec.ts', [[/^ {4}'[^'\n]+\.zh\.md',\n/gm, '', 9]]),
     ),
