@@ -45,8 +45,6 @@ export const vendorUrls: VendorUrlEntry[] = [
   { match: /\bremove turtle-ui\b/, action: 'delete-line', files: ['apps/cli/reference/README*.md'] },
   // README links to DeepSeek's site and community channels.
   { match: / developed by \[DeepSeek AI\]\(https:\/\/deepseek\.com\)\./g, action: 'replace', files: ['README.md'], to: '.' },
-  { match: /是由 \[DeepSeek AI\]\(https:\/\/deepseek\.com\) 开发的开源/g, action: 'replace', files: ['README.zh.md'], to: '是开源' },
-  { match: /\n<table>\n(?:(?!<\/table>)[\s\S])*?cdn\.deepseek\.com[\s\S]*?<\/table>\n/g, action: 'replace', files: ['README.zh.md'], to: '' },
   { match: /discord\.gg\/4MrtZUhpxg/, action: 'delete-line', files: ['README*.md'] },
   // Service and documentation links in prose: the sentence or table row holding them goes.
   { match: VENDOR_HOST, action: 'delete-line', files: ['**/*.md'] },

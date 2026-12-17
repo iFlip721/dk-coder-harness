@@ -5,19 +5,15 @@ import type { ExactEdit } from '../src/helpers/text.ts'
 import { removeTestCases } from '../src/helpers/ts.ts'
 import { defineRule, mergeResults } from '../src/rule.ts'
 
-/** One edit applied to a Markdown file and its `.zh.md` translation. */
-interface BilingualEdit {
-  /** Path without the `.md` / `.zh.md` suffix. */
+/** One edit applied to a Markdown file. */
+interface MarkdownEdit {
+  /** Path without the `.md` suffix. */
   base: string
   en: [from: string | RegExp, to: string]
-  zh: [from: string | RegExp, to: string]
 }
 
-function bilingual(edits: BilingualEdit[]): ExactEdit[] {
-  return edits.flatMap(({ base, en, zh }) => [
-    { file: `${base}.md`, from: en[0], to: en[1] },
-    { file: `${base}.zh.md`, from: zh[0], to: zh[1] },
-  ])
+function markdown(edits: MarkdownEdit[]): ExactEdit[] {
+  return edits.map(({ base, en }) => ({ file: `${base}.md`, from: en[0], to: en[1] }))
 }
 
 const MODELS = 'packages/client/ui-settings-models'
@@ -66,16 +62,14 @@ export const removeAccountRoute = defineRule({
       ]),
       editExact(
         ctx,
-        bilingual([
+        markdown([
           {
             base: `${MODELS}/README`,
             en: [/^The Models page includes \*\*DeepSeek Account\*\*[^\n]*\n\n/m, ''],
-            zh: [/^Models 页面包含 \*\*DeepSeek 账号\*\*[^\n]*\n\n/m, ''],
           },
           {
             base: `${MODELS}/README`,
             en: [/ The DeepSeek step targets `deepseek-official`[^\n]*?no provider settings are changed\./, ''],
-            zh: [/DeepSeek 步骤面向[^\n]*?且不改变任何提供商设置。/, ''],
           },
         ]),
       ),
@@ -129,14 +123,13 @@ export const removeWebSearchRoutes = defineRule({
       removeTestCases(ctx, [`${WEB_SEARCH}/tests/*.spec.ts`, `${WEB_SEARCH}/tests/*.spec.tsx`], [DEEPSEEK_WEB_PROVIDER, ...WEB_SEARCH_CASES]),
       editExact(
         ctx,
-        bilingual([
+        markdown([
           {
             base: `${WEB_SEARCH}/README`,
             en: [
               /The official ones come first while registered: the Search menu lists [^;]*; every other provider/,
               '**Direct fetch** (`http`) comes first in the Fetch menu while registered; every other provider',
             ],
-            zh: [/已注册的官方提供方排在最前：[^；]*；其他提供方/, '已注册时，**本机直接获取**（`http`）排在获取下拉框最前；其他提供方'],
           },
         ]),
       ),
@@ -200,29 +193,26 @@ export const removeRouteDocs = defineRule({
   description: 'Remove README and doc text about the deleted DeepSeek account, official and search routes, and the account group README',
   apply: (ctx) =>
     mergeResults(
-      deletePaths(ctx, ['packages/account/README.md', 'packages/account/README.zh.md', 'packages/account/README.i18n.yaml']),
+      deletePaths(ctx, ['packages/account/README.md']),
       editExact(ctx, [
         { file: 'packages/README.md', from: /^\| \[`account\/`\]\(account\/README\.md\)[^\n]*\n/m, to: '' },
-        { file: 'packages/README.zh.md', from: /^\| \[`account\/`\]\(account\/README\.zh\.md\)[^\n]*\n/m, to: '' },
         { file: 'packages/core/session/src/known-event-types.ts', from: "  'web/deepseek-search-llm-request',\n", to: '' },
         {
           file: 'packages/sdk/server/src/server.ts',
           from: 'Validate and configure the SDK route, mounting the DeepSeek fallback only when unowned, then hold',
           to: 'Validate and configure the SDK route, then hold',
         },
-        ...bilingual([
+        ...markdown([
           {
             base: 'packages/experimental/translator/README',
             en: ['`google`, `bing`, `deepseek-account`, or `deepseek-official`', '`google` or `bing`'],
-            zh: ['`google`、`bing`、`deepseek-account` 或 `deepseek-official`', '`google` 或 `bing`'],
           },
           {
             base: 'packages/experimental/translator/README',
             en: [/^A paid cache miss for nonempty text requires[^\n]*\n\n/m, ''],
-            zh: [/^非空文本的付费缓存未命中时[^\n]*\n\n/m, ''],
           },
-          { base: 'packages/llm/README', en: [/^\| \[`llm-deepseek-account\/`\][^\n]*\n/m, ''], zh: [/^\| \[`llm-deepseek-account\/`\][^\n]*\n/m, ''] },
-          { base: 'packages/llm/llm-pi-ai/README', en: [/^- \[llm-deepseek adapter\][^\n]*\n/m, ''], zh: [/^- \[llm-deepseek 适配器\][^\n]*\n/m, ''] },
+          { base: 'packages/llm/README', en: [/^\| \[`llm-deepseek-account\/`\][^\n]*\n/m, ''] },
+          { base: 'packages/llm/llm-pi-ai/README', en: [/^- \[llm-deepseek adapter\][^\n]*\n/m, ''] },
           ...['packages/llm/llm/README', 'packages/sdk/client/README'].map((base) => ({
             base,
             en: ["  provider: 'deepseek-official',\n  model: 'deepseek-v4-flash',", "  provider: '<provider-id>',\n  model: '<model-id>',"] as [string, string],
@@ -231,37 +221,31 @@ export const removeRouteDocs = defineRule({
           {
             base: 'packages/acp/acp/README',
             en: ['    provider: deepseek-official\n    model: deepseek-v4-pro', '    provider: <provider-id>\n    model: <model-id>'],
-            zh: ['    provider: deepseek-official\n    model: deepseek-v4-pro', '    provider: <provider-id>\n    model: <model-id>'],
           },
           {
             base: 'packages/web/web/README',
             en: [/^The shipped `deepseek-official` and `deepseek-search-api` search ids[^\n]*\n\n/m, ''],
-            zh: [/^随附的 `deepseek-official` 与 `deepseek-search-api` 搜索 id[^\n]*\n\n/m, ''],
           },
-          { base: 'packages/web/web/README', en: ["('deepseek-official')", "('anthropic')"], zh: ["('deepseek-official')", "('anthropic')"] },
+          { base: 'packages/web/web/README', en: ["('deepseek-official')", "('anthropic')"] },
           {
             base: 'packages/bundle/web-app/README',
             en: [/^\*\*Settings → Models\*\* displays \*\*DeepSeek API\*\*[^\n]*\n\n/m, ''],
-            zh: [/^\*\*设置 → 模型\*\*显示 \*\*DeepSeek API\*\*[^\n]*\n\n/m, ''],
           },
-          { base: 'packages/bundle/headless/README', en: ['- id: deepseek-account\n  disabled: false\n', ''], zh: ['- id: deepseek-account\n  disabled: false\n', ''] },
+          { base: 'packages/bundle/headless/README', en: ['- id: deepseek-account\n  disabled: false\n', ''] },
           {
             base: 'packages/bundle/acp-app/README',
             en: [
               "The shipped row creates sessions with `deepseek-official` and `deepseek-v4-flash`; a later patch can replace that row's complete config.",
               "The shipped row sets no provider or model; a patch supplies the row's complete config.",
             ],
-            zh: ['随附配置项使用 `deepseek-official` 与 `deepseek-v4-flash` 创建会话；后续 patch 可以替换该配置项的完整配置。', '随附配置项不设置提供方和模型；由 patch 提供该配置项的完整配置。'],
           },
           {
             base: 'packages/bundle/base/README',
             en: ['for all users, including `deepseek-official`: new', 'for all users: new'],
-            zh: ['对所有用户默认使用 `FEEDBACK_ONLY`，包括 `deepseek-official`：', '对所有用户默认使用 `FEEDBACK_ONLY`：'],
           },
           {
             base: 'packages/feedback/message-feedback/README',
             en: ['for all users and providers, including `deepseek-official`, the shipped', 'for all users and providers, the shipped'],
-            zh: ['对于所有用户和提供方，包括 `deepseek-official`，随附', '对于所有用户和提供方，随附'],
           },
           {
             base: 'packages/sdk/server/README',
@@ -269,25 +253,18 @@ export const removeRouteDocs = defineRule({
               'A registered model adapter wins the route; an unowned `deepseek-official` route mounts the DeepSeek adapter, and any other unowned provider fails initialization.',
               'A registered model adapter wins the route; an unowned provider fails initialization.',
             ],
-            zh: [
-              '已注册的模型适配器优先用于该路由；尚无适配器负责的 `deepseek-official` 路由会挂载 DeepSeek 适配器，任何其他尚无适配器负责的提供方都会导致初始化失败。',
-              '已注册的模型适配器优先用于该路由；尚无适配器负责的提供方会导致初始化失败。',
-            ],
           },
           {
             base: 'packages/test-support/llm-replay/README',
             en: ['      - id: deepseek-official\n        name: DeepSeek\n', '      - id: fixture-provider\n        name: Fixture provider\n'],
-            zh: ['      - id: deepseek-official\n        name: DeepSeek\n', '      - id: fixture-provider\n        name: Fixture provider\n'],
           },
           {
             base: 'packages/test-support/llm-replay/README',
             en: [/^When replay serves `deepseek-official`[^\n]*\n\n/m, ''],
-            zh: [/^当回放在带有 `ctx\.deepseekLlmApiExtensions` 的组合中服务[^\n]*\n\n/m, ''],
           },
           {
             base: 'packages/subagent/subagent-dsh-sdk/README',
             en: ['| `provider` | `deepseek-official` |', '| `provider` | required |'],
-            zh: ['| `provider` | `deepseek-official` |', '| `provider` | 必填 |'],
           },
         ]),
       ]),

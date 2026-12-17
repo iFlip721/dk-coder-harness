@@ -167,9 +167,7 @@ describe('telemetry/opt-out-residue', () => {
       ].join('\n'),
       'packages/extensions/cordis-host-runner/src/api-catalog.ts': catalog,
       'packages/client/README.md': '| a | b |\n| [`product-analytics/`](product-analytics/README.md) | x | `ctx.productAnalytics` |\n| keep | k |\n',
-      'packages/client/README.zh.md': '| [`product-analytics/`](product-analytics/README.zh.md) | x |\n| keep | k |\n',
       'packages/host/README.md': '| [`product-telemetry-otel/`](product-telemetry-otel/README.md) | x |\n| keep | k |\n',
-      'packages/host/README.zh.md': '| [`product-telemetry-otel/`](product-telemetry-otel/README.zh.md) | x |\n| keep | k |\n',
     })
 
   it('removes the opt-out switch, its field, catalog entries and group rows', async () => {
@@ -207,7 +205,7 @@ describe('telemetry/opt-out-residue', () => {
     expect(catalogText).not.toMatch(/productAnalytics|productTelemetry|telemetryDisabledEnv/)
     expect(catalogText).toContain("key: 'profileContext'")
     expect(catalogText).toContain("signature: 'readonly overlayPaths: readonly string[]'")
-    for (const f of ['packages/client/README.md', 'packages/client/README.zh.md', 'packages/host/README.md', 'packages/host/README.zh.md']) {
+    for (const f of ['packages/client/README.md', 'packages/host/README.md']) {
       expect(read(f)).not.toMatch(/product-(analytics|telemetry)/)
       expect(read(f)).toContain('| keep | k |')
     }

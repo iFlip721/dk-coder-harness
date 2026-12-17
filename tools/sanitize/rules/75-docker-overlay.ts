@@ -67,33 +67,18 @@ const RUN_WITH_DOCKER_EN = [
   '',
 ].join('\n')
 
-const RUN_WITH_DOCKER_ZH = [
-  '### 使用 Docker 运行',
-  '',
-  '安装带 Compose 插件的 Docker，然后在仓库检出中构建并启动 Web 镜像：',
-  '',
-  COMPOSE_STEPS,
-  '',
-  '日志会打印带令牌的 Web UI URL；请在本机打开，因为 `compose.yaml` 只在 `127.0.0.1` 上发布 3080 端口。`./workspace` 挂载到 `/workspace`，且必须可由 uid 10001 写入。其他设置见 `compose.yaml`。详见 [Web UI 指南](docs/user/guide/index.zh.md)。',
-  '',
-].join('\n')
-
 /** Clone steps that `cd` into upstream's directory name; the fork clones into `dk-coder-harness`. */
 const CLONE_DOCS = [
   'README.md',
-  'README.zh.md',
   'docs/cordis-tutorial/index.md',
-  'docs/cordis-tutorial/index.zh.md',
   'docs/user/guide/python-sdk.md',
-  'docs/user/guide/python-sdk.zh.md',
 ]
 const UPGRADE_GUIDE = 'docs/upgrade-guide/v0.2.3-alpha.4/working-directory-context-plugin/guide'
 
 /**
  * Replaces the READMEs' "Run from npm" section, whose `npx` command would install the unowned `@coder-harness` scope after
  * the rename, with Docker Compose steps for the overlay image; points every clone step at the fork's directory; and turns
- * the upgrade guide's `npm install` into adding the workspace package. Drops the Chinese README's WeChat group line, whose
- * QR-code table rule 78 removes.
+ * the upgrade guide's `npm install` into adding the workspace package.
  */
 export const dockerRunDocs = defineRule({
   id: 'docker/run-docs',
@@ -102,18 +87,11 @@ export const dockerRunDocs = defineRule({
   apply: (ctx) =>
     editExact(ctx, [
       { file: 'README.md', from: /^### Run from `npm`\n[\s\S]*?(?=^### Run from source$)/m, to: `${RUN_WITH_DOCKER_EN}\n` },
-      { file: 'README.zh.md', from: /^### 通过 `npm` 运行\n[\s\S]*?(?=^<a id="run-from-source"><\/a>$)/m, to: `${RUN_WITH_DOCKER_ZH}\n` },
-      { file: 'README.zh.md', from: /^- 欢迎加入 DeepSeek Harness 企微群！[^\n]*\n/m, to: '' },
       ...CLONE_DOCS.map((file) => ({ file, from: '/deepseek-harness.git\ncd deepseek-harness\n', to: '/deepseek-harness.git\ncd dk-coder-harness\n' })),
       {
         file: `${UPGRADE_GUIDE}.md`,
         from: 'Install the package where your composition resolves plugins, such as `npm install @deepseek-ai/dsh-working-directory-context`.',
         to: 'Add the workspace package `@deepseek-ai/dsh-working-directory-context` to the composition that resolves plugins.',
-      },
-      {
-        file: `${UPGRADE_GUIDE}.zh.md`,
-        from: '在你的组合解析插件的位置安装该包，例如 `npm install @deepseek-ai/dsh-working-directory-context`。',
-        to: '将工作区包 `@deepseek-ai/dsh-working-directory-context` 加入解析插件的组合。',
       },
     ]),
 })

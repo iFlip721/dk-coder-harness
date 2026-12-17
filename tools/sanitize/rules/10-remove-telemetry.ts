@@ -99,7 +99,7 @@ export const removeTelemetryOptOut = defineRule({
         [/^ {2}\{\n {4}key: 'product(?:Analytics|Telemetry)',\n[\s\S]*?\n {2}\},\n/gm, '', 2],
         [/^ {6}\{\n {8}signature: 'readonly telemetryDisabledEnv: string \| undefined',\n[\s\S]*?\n {6}\},\n/m, ''],
       ]),
-      ...['packages/client/README.md', 'packages/client/README.zh.md', 'packages/host/README.md', 'packages/host/README.zh.md'].map((file) =>
+      ...['packages/client/README.md', 'packages/host/README.md'].map((file) =>
         editCounted(ctx, file, [[/^\| \[`product-(?:analytics|telemetry-otel)\/`\][^\n]*\n/m, '']])),
       replaceText(ctx, ['**/*.ts', '**/*.tsx'], (text) => {
         let count = 0

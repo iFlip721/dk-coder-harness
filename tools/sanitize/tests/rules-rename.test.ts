@@ -13,7 +13,6 @@ const VENDOR_TREE: TreeSpec = {
     'X is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).\n'
     + 'Docs: https://deepseek-harness.github.io/deepseek-harness/guide/x\n'
     + 'Join <a href="https://discord.gg/4MrtZUhpxg">us</a>.\n',
-  'README.zh.md': 'X 是由 [DeepSeek AI](https://deepseek.com) 开发的开源框架\n\n<table>\n<img src="https://cdn.deepseek.com/a.png">\n</table>\n\n## 参与\n',
   'docs/a.md': 'See https://github.com/deepseek-harness/deepseek-harness/issues/1 now\n',
   'docs/b.md': 'keep\nhttps://github.com/deepseek-harness/turtle-ui\n',
   'docs/c.md': 'Get keys at https://platform.deepseek.com/ today.\nkeep\n',
@@ -30,7 +29,6 @@ describe('vendor-urls', () => {
     const root = makeTree(VENDOR_TREE)
     await vendorUrlRule.apply(RepoContext.load(root))
     expect(read(root, 'README.md')).toBe('X is an open-source agent harness.\nDocs: https://github.com/iFlip721/dk-coder-harness\n')
-    expect(read(root, 'README.zh.md')).toBe('X 是开源框架\n\n## 参与\n')
     expect(read(root, 'docs/a.md')).toBe('See https://github.com/iFlip721/dk-coder-harness/issues/1 now\n')
     expect(read(root, 'docs/b.md')).toBe('keep\n')
     expect(read(root, 'docs/c.md')).toBe('keep\n')
