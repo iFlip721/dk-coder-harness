@@ -13,9 +13,11 @@
     "./client": "./src/client/index.tsx",
     "./client/*": "./src/client/*.ts*"
   },
-  "dsh.client": {
-    "platform": "web",
-    "inject": ["@coder-harness/dsh-client-ui-settings-models"]
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": ["@coder-harness/dsh-client-ui-settings-models"]
+    }
   },
   "scripts": {
     "check": "tsc --noEmit && vitest run",
