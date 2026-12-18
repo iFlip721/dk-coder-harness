@@ -110,7 +110,7 @@ Answer each question with evidence: a command and its output, or a screenshot.
 - [ ] **Step 2:** Run `pnpm --dir dk-ext exec vitest run anthropic-auth/tests/bridge.spec.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement the `types.ts` types and `AnthropicAuthBridge`, then wire it in `index.ts`.
 - [ ] **Step 4:** Run the same command. Expected: PASS. Then run `pnpm --dir dk-ext run check`. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(dk-ext): host bridge for anthropic subscription sign-in`.
+- [x] **Step 5:** Commit: `feat(dk-ext): host bridge for anthropic subscription sign-in`.
 
 ### Task 4: Authentication mode model (pure)
 
