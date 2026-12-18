@@ -1,0 +1,35 @@
+{
+  "name": "@dk-ext/anthropic-auth",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "dsh.client": {
+    "platform": "web",
+    "inject": ["@coder-harness/dsh-client-ui-settings-models"]
+  },
+  "scripts": {
+    "check": "tsc --noEmit && vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@coder-harness/cordis": "link:../../vendor/cordis"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.2",
+    "@types/react-dom": "~19.3.0",
+    "@vitest/coverage-v8": "^4.1.11",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vitest": "^4.1.11"
+  },
+  "vitest": {}
+}
