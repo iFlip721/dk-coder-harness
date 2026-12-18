@@ -35,6 +35,7 @@
     "packages/experimental/claude-code-mods/examples/*/index.ts",
     "packages/experimental/inspector/scripts/**/*.ts",
     "packages/llm/llm-pi-ai/scripts/**/*.ts",
+    "packages/dk-ext/anthropic-auth/scripts/**/*.ts",
     "scripts/**/*.ts",
     "website/**/*.ts",
     "website/.vitepress/**/*.ts"
@@ -252,6 +253,7 @@
     {
       "path": "./packages/experimental/session-auto-resume/tsconfig.host.json"
     },
+    { "path": "./packages/dk-ext/anthropic-auth/tsconfig.host.json" },
     { "path": "./packages/session-query/session-log-export/tsconfig.host.json" },
     { "path": "./packages/settings/settings" },
     { "path": "./packages/credentials/credentials" },

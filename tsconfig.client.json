@@ -178,6 +178,7 @@
     {
       "path": "./packages/experimental/session-auto-resume/tsconfig.client.json"
     },
+    { "path": "./packages/dk-ext/anthropic-auth/tsconfig.client.json" },
     { "path": "./packages/session-query/session-log-export/tsconfig.client.json" },
     { "path": "./packages/client/ui-open-in-app" },
     { "path": "./packages/client/ui-theme/tsconfig.client.json" },
