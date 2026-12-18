@@ -9,6 +9,6 @@
     "types": ["vitest/globals", "node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tests/**/*.tsx", "scripts/**/*.ts", "spike/**/*.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "tests/**/*.tsx", "scripts/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }
