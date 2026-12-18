@@ -169,7 +169,7 @@ Behavior:
 - [ ] **Step 2:** Run `pnpm --dir dk-ext exec vitest run anthropic-auth/tests/AuthModeField.client.spec.tsx`. Expected: FAIL.
 - [ ] **Step 3:** Implement the locales, `AuthModeField`, and the slot registration in `client/index.ts`.
 - [ ] **Step 4:** Run again. Expected: PASS. Then run `pnpm --dir dk-ext run check`. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(dk-ext): anthropic authentication mode field on the provider card`.
+- [x] **Step 5:** Commit: `feat(dk-ext): anthropic authentication mode field on the provider card`.
 
 ### Task 6: End-to-end verification and docs
 
