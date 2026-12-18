@@ -16,16 +16,6 @@ export const SLOT_KEY = 'dk-anthropic-auth-mode'
  * Apply the client plugin by registering into the provider-card slot.
  */
 export function apply(ctx: ClientContext): void {
-  // Check that remote services are available
-  if (!ctx.remote?.authorization) {
-    ctx.logger.warn('dk-anthropic-auth: remote.authorization not available')
-    return
-  }
-  if (!ctx.remote?.credentials) {
-    ctx.logger.warn('dk-anthropic-auth: remote.credentials not available')
-    return
-  }
-
   // Register locale dictionary
   ctx.effect(() => ctx.locale.register(NS, { en, zh }), `${NS}: copy dictionaries`)
 
@@ -40,7 +30,7 @@ export function apply(ctx: ClientContext): void {
             return locales.en[key] || key
           }
 
-          return <AuthModeField provider={provider} configured={configured} keyConfigured={keyConfigured} remote={ctx.remote} t={t} />
+          return <AuthModeField provider={provider} configured={configured} keyConfigured={keyConfigured} ctx={ctx} t={t} />
         }
       )
     )

@@ -3,6 +3,7 @@ import type { ProviderCardExtrasOwnerProps } from '@coder-harness/dsh-client-ui-
 import { SegmentedControl } from '@coder-harness/dsh-client-ui-primitives'
 import { Button } from '@coder-harness/dsh-client-ui-primitives'
 import type { ClientContext } from '@coder-harness/cordis'
+import type { AuthorizationEntry } from '@coder-harness/dsh-authorization'
 import { deriveAuthMode, modeNotices } from './mode.js'
 import type { AuthMode, ModeNotice } from './mode.js'
 import type { AuthLocaleKey } from './locales.ts'
@@ -16,28 +17,7 @@ export type Translator = (key: AuthLocaleKey) => string
  * Properties for the AuthModeField component.
  */
 export interface AuthModeFieldProps extends ProviderCardExtrasOwnerProps {
-  remote: {
-    authorization: {
-      list(): Promise<Array<{
-        key: string
-        label: string
-        methods: Array<{ id: string; label: string }>
-        inFlight: boolean
-        signedIn: boolean
-      }>>
-      begin(key: string, method?: string): Promise<{ id: string; key: string; status: string; notices: any[] }>
-      watch(attemptId: string, signal: AbortSignal): AsyncIterableIterator<any>
-      answer(attemptId: string, promptId: string, value: string): void
-      decline(attemptId: string, promptId: string): void
-      cancel(attemptId: string): void
-      signOut(key: string): Promise<void>
-    }
-    credentials: {
-      describe(ref: string): Promise<{ configured: boolean; source?: string; writable: boolean }>
-      readRecord(key: string): Promise<any>
-      deleteRecord(key: string): Promise<void>
-    }
-  }
+  ctx: ClientContext
   t: Translator
 }
 
@@ -46,7 +26,7 @@ export interface AuthModeFieldProps extends ProviderCardExtrasOwnerProps {
  * @param props - the component props.
  * @returns the rendered component.
  */
-export function AuthModeField({ provider, configured, keyConfigured, remote, t }: AuthModeFieldProps) {
+export function AuthModeField({ provider, configured, keyConfigured, ctx, t }: AuthModeFieldProps) {
   const [status, setStatus] = useState({
     signedIn: false,
     inFlight: false,
@@ -55,27 +35,33 @@ export function AuthModeField({ provider, configured, keyConfigured, remote, t }
   })
 
   const [selectedMode, setSelectedMode] = useState<AuthMode>('api-key')
-  const [currentAttempt, setCurrentAttempt] = useState<{ id: string } | null>(null)
+  const [authEntry, setAuthEntry] = useState<AuthorizationEntry | undefined>(undefined)
 
   // Load initial status
   useEffect(() => {
     const loadStatus = async () => {
-      // Check if signed in
-      const list = await remote.authorization.list()
-      const anthropicEntry = list.find(e => e.key === 'llm-pi-ai/anthropic')
-      const signedIn = anthropicEntry?.signedIn ?? false
+      // Check authorization flow
+      const auth = ctx.authorization
+      const entry = auth.describe('llm-pi-ai/anthropic')
+      setAuthEntry(entry)
 
-      // Check if in flight
-      const inFlight = anthropicEntry?.inFlight ?? false
+      const signedIn = entry?.signedIn ?? false
+      const inFlight = entry?.inFlight ?? false
+      const flowAvailable = !!entry
 
       // Check API key source
-      const apiKeyInfo = await remote.credentials.describe('ANTHROPIC_API_KEY')
-      const apiKeySource = apiKeyInfo?.source
+      try {
+        const apiKeyRef = ctx.credentials.credentialRef('ANTHROPIC_API_KEY')
+        const apiKeyInfo = await ctx.credentials.describe(apiKeyRef)
+        const apiKeySource = apiKeyInfo?.source
 
-      setStatus({ signedIn, inFlight, flowAvailable: !!anthropicEntry, apiKeySource })
+        setStatus({ signedIn, inFlight, flowAvailable, apiKeySource })
+      } catch {
+        setStatus({ signedIn, inFlight, flowAvailable, apiKeySource: undefined })
+      }
     }
     loadStatus()
-  }, [])
+  }, [ctx])
 
   // Derive auth mode on status changes
   const derivedMode = deriveAuthMode(status, keyConfigured)
@@ -103,64 +89,65 @@ export function AuthModeField({ provider, configured, keyConfigured, remote, t }
 
   // Handle sign in
   const handleSignIn = async () => {
-    const attempt = await remote.authorization.begin('llm-pi-ai/anthropic', 'oauth')
-    setCurrentAttempt(attempt)
+    if (!authEntry) return
 
-    const abort = new AbortController()
-    const watchStream = remote.authorization.watch(attempt.id, abort.signal)
+    // Find the oauth method
+    const oauthMethod = authEntry.methods.find(m => m.id === 'oauth')
+    if (!oauthMethod) {
+      alert('OAuth method not available for Anthropic')
+      return
+    }
 
     try {
-      for await (const view of watchStream) {
-        if (view.status === 'running') {
-          if (view.prompt) {
-            // Show prompt and wait for answer
-            const value = window.prompt(view.prompt.message, '')
+      // Start the authorization flow
+      const outcome = await ctx.authorization.begin({
+        key: 'llm-pi-ai/anthropic',
+        method: 'oauth',
+        interaction: {
+          notify: async notice => {
+            if (notice.url) {
+              window.open(notice.url, '_blank')
+            }
+          },
+          prompt: async prompt => {
+            const value = window.prompt(prompt.message, '')
             if (value === null) {
-              remote.authorization.decline(attempt.id, view.prompt.id)
-            } else {
-              remote.authorization.answer(attempt.id, view.prompt.id, value)
+              throw new Error('Prompt declined')
             }
-          }
-          if (view.notices?.length) {
-            for (const notice of view.notices) {
-              if (notice.url) {
-                window.open(notice.url, '_blank')
-              }
-            }
-          }
-        } else {
-          // Attempt settled
-          if (view.status === 'authorized') {
-            setStatus(prev => ({ ...prev, signedIn: true }))
-          }
-          setCurrentAttempt(null)
-          break
-        }
+            return value
+          },
+        },
+      })
+
+      if (outcome.status === 'authorized') {
+        setStatus(prev => ({ ...prev, signedIn: true }))
       }
     } catch (e) {
-      // Stream ended or error
-      setCurrentAttempt(null)
+      console.error('Sign-in failed:', e)
+      alert('Sign-in failed: ' + (e instanceof Error ? e.message : String(e)))
     }
   }
 
   // Handle sign out
   const handleSignOut = async () => {
-    await remote.authorization.signOut('llm-pi-ai/anthropic')
-    setStatus(prev => ({ ...prev, signedIn: false }))
+    try {
+      await ctx.credentials.deleteRecord('llm-pi-ai/anthropic')
+      setStatus(prev => ({ ...prev, signedIn: false }))
+    } catch (e) {
+      console.error('Sign-out failed:', e)
+      alert('Sign-out failed: ' + (e instanceof Error ? e.message : String(e)))
+    }
   }
 
   // Handle cancel
   const handleCancel = () => {
-    if (currentAttempt) {
-      remote.authorization.cancel(currentAttempt.id)
-      setCurrentAttempt(null)
-    }
+    ctx.authorization.cancel('llm-pi-ai/anthropic')
   }
 
   // Get the action button
   const actionButton = status.inFlight ? (
-    <Button variant="secondary" disabled>
-      {t('buttons.signIn')}
+    <Button variant="secondary" onClick={handleCancel}>
+      {t('buttons.cancel')}
     </Button>
   ) : status.signedIn ? (
     <Button variant="primary" onClick={handleSignOut}>
@@ -198,12 +185,6 @@ export function AuthModeField({ provider, configured, keyConfigured, remote, t }
             {t(`notices.${notice}` as AuthLocaleKey)}
           </div>
         ))}
-
-        {currentAttempt && (
-          <Button variant="secondary" onClick={handleCancel}>
-            {t('buttons.cancel')}
-          </Button>
-        )}
 
         {actionButton}
       </div>
