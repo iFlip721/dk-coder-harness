@@ -4,7 +4,6 @@
 
 import type { ClientContext } from '@coder-harness/cordis'
 import { AuthModeField } from './AuthModeField.js'
-import type { AuthClient } from './types.js'
 import { getEnLocale, getZhLocale } from './locales.js'
 import type { Translator } from './AuthModeField.js'
 
@@ -17,10 +16,13 @@ export const SLOT_KEY = 'dk-anthropic-auth-mode'
  * Apply the client plugin by registering into the provider-card slot.
  */
 export function apply(ctx: ClientContext): void {
-  // Get the bridge from the global
-  const bridge = (globalThis as any).dkAnthropicAuthBridge as AuthClient | undefined
-  if (!bridge) {
-    ctx.logger.warn('dk-anthropic-auth: bridge not found on globalThis')
+  // Check that remote services are available
+  if (!ctx.remote?.authorization) {
+    ctx.logger.warn('dk-anthropic-auth: remote.authorization not available')
+    return
+  }
+  if (!ctx.remote?.credentials) {
+    ctx.logger.warn('dk-anthropic-auth: remote.credentials not available')
     return
   }
 
@@ -38,7 +40,7 @@ export function apply(ctx: ClientContext): void {
             return locales.en[key] || key
           }
 
-          return <AuthModeField provider={provider} configured={configured} keyConfigured={keyConfigured} client={bridge} t={t} />
+          return <AuthModeField provider={provider} configured={configured} keyConfigured={keyConfigured} remote={ctx.remote} t={t} />
         }
       )
     )

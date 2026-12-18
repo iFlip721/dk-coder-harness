@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ProviderCardExtrasOwnerProps } from '@coder-harness/dsh-client-ui-settings-models'
 import { SegmentedControl } from '@coder-harness/dsh-client-ui-primitives'
 import { Button } from '@coder-harness/dsh-client-ui-primitives'
-import type { AuthClient } from './types.js'
+import type { ClientContext } from '@coder-harness/cordis'
 import { deriveAuthMode, modeNotices } from './mode.js'
 import type { AuthMode, ModeNotice } from './mode.js'
 import type { AuthLocaleKey } from './locales.ts'
@@ -16,7 +16,28 @@ export type Translator = (key: AuthLocaleKey) => string
  * Properties for the AuthModeField component.
  */
 export interface AuthModeFieldProps extends ProviderCardExtrasOwnerProps {
-  client: AuthClient
+  remote: {
+    authorization: {
+      list(): Promise<Array<{
+        key: string
+        label: string
+        methods: Array<{ id: string; label: string }>
+        inFlight: boolean
+        signedIn: boolean
+      }>>
+      begin(key: string, method?: string): Promise<{ id: string; key: string; status: string; notices: any[] }>
+      watch(attemptId: string, signal: AbortSignal): AsyncIterableIterator<any>
+      answer(attemptId: string, promptId: string, value: string): void
+      decline(attemptId: string, promptId: string): void
+      cancel(attemptId: string): void
+      signOut(key: string): Promise<void>
+    }
+    credentials: {
+      describe(ref: string): Promise<{ configured: boolean; source?: string; writable: boolean }>
+      readRecord(key: string): Promise<any>
+      deleteRecord(key: string): Promise<void>
+    }
+  }
   t: Translator
 }
 
@@ -25,29 +46,41 @@ export interface AuthModeFieldProps extends ProviderCardExtrasOwnerProps {
  * @param props - the component props.
  * @returns the rendered component.
  */
-export function AuthModeField({ provider, configured, keyConfigured, client, t }: AuthModeFieldProps) {
-  // Derive the current auth mode from credentials
-  const [status, setStatus] = useState<ReturnType<AuthClient['status']>>({
+export function AuthModeField({ provider, configured, keyConfigured, remote, t }: AuthModeFieldProps) {
+  const [status, setStatus] = useState({
     signedIn: false,
     inFlight: false,
     flowAvailable: true,
-    apiKeySource: undefined,
+    apiKeySource: undefined as string | undefined,
   })
 
   const [selectedMode, setSelectedMode] = useState<AuthMode>('api-key')
+  const [currentAttempt, setCurrentAttempt] = useState<{ id: string } | null>(null)
 
   // Load initial status
   useEffect(() => {
-    client.status().then(setStatus)
+    const loadStatus = async () => {
+      // Check if signed in
+      const list = await remote.authorization.list()
+      const anthropicEntry = list.find(e => e.key === 'llm-pi-ai/anthropic')
+      const signedIn = anthropicEntry?.signedIn ?? false
+
+      // Check if in flight
+      const inFlight = anthropicEntry?.inFlight ?? false
+
+      // Check API key source
+      const apiKeyInfo = await remote.credentials.describe('ANTHROPIC_API_KEY')
+      const apiKeySource = apiKeyInfo?.source
+
+      setStatus({ signedIn, inFlight, flowAvailable: !!anthropicEntry, apiKeySource })
+    }
+    loadStatus()
   }, [])
 
   // Derive auth mode on status changes
-  const derivedMode = useMemo(
-    () => deriveAuthMode(status, keyConfigured),
-    [status, keyConfigured]
-  )
+  const derivedMode = deriveAuthMode(status, keyConfigured)
 
-  // Update selection when derived mode changes (but don't override user choice)
+  // Update selection when derived mode changes
   useEffect(() => {
     if (selectedMode === 'api-key' && derivedMode === 'subscription') {
       setSelectedMode('subscription')
@@ -61,10 +94,7 @@ export function AuthModeField({ provider, configured, keyConfigured, client, t }
   }
 
   // Get notices for current selection
-  const notices = useMemo(
-    () => modeNotices(selectedMode, status, configured),
-    [selectedMode, status, configured]
-  )
+  const notices = modeNotices(selectedMode, status, configured)
 
   // Handle mode change
   const handleModeChange = (mode: AuthMode) => {
@@ -73,70 +103,74 @@ export function AuthModeField({ provider, configured, keyConfigured, client, t }
 
   // Handle sign in
   const handleSignIn = async () => {
-    // Clear any previous events
-    const events: any[] = []
-    const onEvent = (e: any) => events.push(e)
+    const attempt = await remote.authorization.begin('llm-pi-ai/anthropic', 'oauth')
+    setCurrentAttempt(attempt)
 
-    await client.beginSignIn(onEvent)
+    const abort = new AbortController()
+    const watchStream = remote.authorization.watch(attempt.id, abort.signal)
 
-    // Process events
-    for (const event of events) {
-      if (event.kind === 'notice' && event.url) {
-        // Open sign-in page
-        window.open(event.url, '_blank')
-      }
-      if (event.kind === 'prompt') {
-        const value = prompt(event.message, '')
-        client.answer(event.promptId, value)
-      }
-      if (event.kind === 'settled') {
-        if (event.outcome === 'authorized') {
-          setStatus(prev => ({ ...prev, signedIn: true }))
+    try {
+      for await (const view of watchStream) {
+        if (view.status === 'running') {
+          if (view.prompt) {
+            // Show prompt and wait for answer
+            const value = window.prompt(view.prompt.message, '')
+            if (value === null) {
+              remote.authorization.decline(attempt.id, view.prompt.id)
+            } else {
+              remote.authorization.answer(attempt.id, view.prompt.id, value)
+            }
+          }
+          if (view.notices?.length) {
+            for (const notice of view.notices) {
+              if (notice.url) {
+                window.open(notice.url, '_blank')
+              }
+            }
+          }
+        } else {
+          // Attempt settled
+          if (view.status === 'authorized') {
+            setStatus(prev => ({ ...prev, signedIn: true }))
+          }
+          setCurrentAttempt(null)
+          break
         }
-        if (event.outcome === 'cancelled') {
-          // Handle cancellation
-        }
       }
-      if (event.kind === 'failed') {
-        alert(event.message)
-      }
+    } catch (e) {
+      // Stream ended or error
+      setCurrentAttempt(null)
     }
   }
 
   // Handle sign out
   const handleSignOut = async () => {
-    await client.signOut()
+    await remote.authorization.signOut('llm-pi-ai/anthropic')
     setStatus(prev => ({ ...prev, signedIn: false }))
   }
 
+  // Handle cancel
+  const handleCancel = () => {
+    if (currentAttempt) {
+      remote.authorization.cancel(currentAttempt.id)
+      setCurrentAttempt(null)
+    }
+  }
+
   // Get the action button
-  const actionButton = useMemo(() => {
-    if (status.inFlight) {
-      return (
-        <Button variant="secondary" disabled>
-          {t('buttons.signIn')}
-        </Button>
-      )
-    }
-
-    if (status.signedIn) {
-      return (
-        <Button variant="primary" onClick={handleSignOut}>
-          {t('buttons.signOut')}
-        </Button>
-      )
-    }
-
-    if (selectedMode === 'subscription') {
-      return (
-        <Button variant="primary" onClick={handleSignIn}>
-          {t('buttons.signIn')}
-        </Button>
-      )
-    }
-
-    return null
-  }, [status, selectedMode, t])
+  const actionButton = status.inFlight ? (
+    <Button variant="secondary" disabled>
+      {t('buttons.signIn')}
+    </Button>
+  ) : status.signedIn ? (
+    <Button variant="primary" onClick={handleSignOut}>
+      {t('buttons.signOut')}
+    </Button>
+  ) : selectedMode === 'subscription' ? (
+    <Button variant="primary" onClick={handleSignIn}>
+      {t('buttons.signIn')}
+    </Button>
+  ) : null
 
   // Render
   return (
@@ -164,6 +198,12 @@ export function AuthModeField({ provider, configured, keyConfigured, client, t }
             {t(`notices.${notice}` as AuthLocaleKey)}
           </div>
         ))}
+
+        {currentAttempt && (
+          <Button variant="secondary" onClick={handleCancel}>
+            {t('buttons.cancel')}
+          </Button>
+        )}
 
         {actionButton}
       </div>

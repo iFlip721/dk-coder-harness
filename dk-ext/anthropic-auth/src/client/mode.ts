@@ -1,9 +1,33 @@
-import type { AnthropicAuthStatus } from '../types.js'
+import type { Branded } from '@coder-harness/dsh-brand'
+
+/**
+ * Source of an API key credential.
+ */
+export type ApiKeySource = 'file' | 'env' | undefined
+
+/**
+ * Current authentication status for Anthropic.
+ */
+export interface AnthropicAuthStatus {
+  /** Whether the user is signed in with a Claude subscription. */
+  signedIn: boolean
+  /** Whether a sign-in attempt is in flight. */
+  inFlight: boolean
+  /** Whether the OAuth flow is available for this provider. */
+  flowAvailable: boolean
+  /** Source of the ANTHROPIC_API_KEY credential, if any. */
+  apiKeySource: ApiKeySource
+}
 
 /**
  * Authentication mode - which type of credential to use.
  */
 export type AuthMode = 'api-key' | 'subscription'
+
+/**
+ * Brand for prompt identifiers.
+ */
+export type PromptId = Branded<'dk-anthropic-auth/prompt'>
 
 /**
  * Notices about the current mode selection.
