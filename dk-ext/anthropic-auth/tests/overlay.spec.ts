@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { renderOverlay } from '../../scripts/overlay.ts';
 
 describe('renderOverlay', () => {
-  test('generates correct overlay for package name', () => {
+  test('generates correct overlay for absolute path', () => {
     const result = renderOverlay('/abs/dk-ext');
     expect(result).toContain('id: dk-anthropic-auth');
-    expect(result).toContain('@dk-ext/anthropic-auth');
+    expect(result).toContain('/abs/dk-ext/anthropic-auth/src/index.ts');
   });
 
   test('throws error for relative path', () => {
@@ -14,8 +14,8 @@ describe('renderOverlay', () => {
     );
   });
 
-  test('includes package name in output', () => {
+  test('includes absolute path in output', () => {
     const result = renderOverlay('/abs/path');
-    expect(result).toContain('@dk-ext/anthropic-auth');
+    expect(result).toMatch(/name: '\/abs\/path\/anthropic-auth\/src\/index\.ts'/);
   });
 });

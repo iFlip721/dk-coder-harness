@@ -11,10 +11,11 @@ export function renderOverlay(root: string): string {
     throw new Error('dk-ext root must be absolute');
   }
 
-  // Use the package name instead of absolute path so the client half loads correctly
+  // Use absolute path since dk-ext is outside the root workspace
+  const path = root.endsWith('/') ? root : root + '/';
   const overlay = `# Auto-generated overlay for @dk-ext/anthropic-auth
 - id: dk-anthropic-auth
-  name: '@dk-ext/anthropic-auth'
+  name: '${path}anthropic-auth/src/index.ts'
 `;
 
   return overlay;
