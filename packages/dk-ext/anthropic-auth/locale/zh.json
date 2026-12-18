@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anthropic 认证",
+    "description": "在模型设置的 Anthropic 提供商卡片中添加认证方式字段。可以继续使用 API 密钥，也可以在卡片上使用 Claude 订阅登录或退出登录。"
+  }
+}

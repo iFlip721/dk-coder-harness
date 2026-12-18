@@ -73,6 +73,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/experimental/text-to-speech': { kind: 'none', reason: 'The synthesis registry routes text to a provider without modifying model context.' },
   'packages/experimental/read-aloud': { kind: 'none', reason: 'Read-aloud reads stored replies and returns transient audio without modifying model context.' },
   'packages/experimental/client-ui-voice-input': { kind: 'none', reason: 'Inserts reviewable text into the unsent draft without submitting to the Agent.' },
+  'packages/dk-ext/anthropic-auth': { kind: 'none', reason: 'Signs in to or out of the stored Anthropic credential record; adds no model input or Session events.' },
   'packages/experimental/exec-host-local': { kind: 'indirect', reason: 'Carries local execution for tools; those tools own model input and results.' },
   'packages/experimental/exec-host-ssh-config': { kind: 'indirect', reason: 'Discovers SSH execution hosts for tools; those tools own model input and results.' },
   'packages/experimental/exec-host-ssh': { kind: 'indirect', reason: 'Carries execution host runs for the tools that call them; it adds no model input.' },

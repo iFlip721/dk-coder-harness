@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anthropic-Authentifizierung",
+    "description": "Fügt der Anthropic-Anbieterkarte in den Modelleinstellungen ein Authentifizierungsfeld hinzu. Verwenden Sie weiterhin einen API-Schlüssel oder melden Sie sich direkt auf der Karte mit Ihrem Claude-Abonnement an und wieder ab."
+  }
+}
