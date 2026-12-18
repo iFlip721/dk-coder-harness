@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Autenticación de Anthropic",
+    "description": "Añade un campo de autenticación a la tarjeta del proveedor Anthropic en la configuración de modelos. Sigue usando una clave de API o inicia y cierra sesión con tu suscripción de Claude desde la tarjeta."
+  }
+}

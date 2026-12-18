@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anthropic authentication",
+    "description": "Adds an Authentication field to the Anthropic provider card in Models settings. Keep using an API key, or sign in with your Claude subscription and sign out again from the card."
+  }
+}

@@ -128,8 +128,10 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   '@coder-harness/dsh-user-questions': ['UserQuestionError'],
   // The tool registry and every subclass rely on `instanceof` against one HarnessError class.
   '@coder-harness/dsh-error': ['HarnessError'],
-  // The Remote plugin uses the injected credential service; its key helper follows that peer.
-  '@coder-harness/dsh-credentials': ['credentialKey'],
+  // The Remote plugin uses the injected credential service; its key and reference helpers follow that peer.
+  '@coder-harness/dsh-credentials': ['credentialKey', 'credentialRef'],
+  // The authorization service reads a declined prompt with `instanceof` against its own error classes.
+  '@coder-harness/dsh-authorization': ['AuthorizationDeclinedError', 'AuthorizationError'],
   // The two login issuers share the directory's display fields and requested browser hints.
   '@coder-harness/dsh-device-hub/identity': ['newDeviceId', 'readBrowserDeviceDetails', 'BROWSER_DEVICE_HINTS'],
   // `instanceof` checks need the translator's own class instance.

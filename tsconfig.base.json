@@ -540,6 +540,10 @@
       ],
       "@coder-harness/dsh-session-auto-resume/client": ["./packages/experimental/session-auto-resume/src/client/index.ts"],
       "@coder-harness/dsh-session-auto-resume/types": ["./packages/experimental/session-auto-resume/src/types.ts"],
+      // Fork-only packages outside the @coder-harness/dsh- scope the generated region covers.
+      "@dk-ext/anthropic-auth": ["./packages/dk-ext/anthropic-auth/src"],
+      "@dk-ext/anthropic-auth/client": ["./packages/dk-ext/anthropic-auth/src/client/index.ts"],
+      "@dk-ext/anthropic-auth/types": ["./packages/dk-ext/anthropic-auth/src/types.ts"],
       "@coder-harness/dsh-compaction-image-offload/projection": ["./packages/compaction/compaction-image-offload/src/projection.ts"],
       "@coder-harness/dsh-session-format-catalog/message-projections": ["./packages/session/session-format-catalog/src/message-projections.ts"],
       "@coder-harness/dsh-native-command/types": ["./packages/util/native-command/src/types.ts"],

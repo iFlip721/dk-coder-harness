@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Authentification Anthropic",
+    "description": "Ajoute un champ d'authentification à la carte du fournisseur Anthropic dans les paramètres des modèles. Continuez avec une clé d'API, ou connectez-vous avec votre abonnement Claude et déconnectez-vous depuis la carte."
+  }
+}

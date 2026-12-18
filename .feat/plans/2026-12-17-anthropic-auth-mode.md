@@ -110,7 +110,7 @@ Answer each question with evidence: a command and its output, or a screenshot.
 - [ ] **Step 2:** Run `pnpm --dir dk-ext exec vitest run anthropic-auth/tests/bridge.spec.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement the `types.ts` types and `AnthropicAuthBridge`, then wire it in `index.ts`.
 - [ ] **Step 4:** Run the same command. Expected: PASS. Then run `pnpm --dir dk-ext run check`. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(dk-ext): host bridge for anthropic subscription sign-in`.
+- [x] **Step 5:** Commit: `feat(dk-ext): host bridge for anthropic subscription sign-in`.
 
 ### Task 4: Authentication mode model (pure)
 
@@ -169,7 +169,7 @@ Behavior:
 - [ ] **Step 2:** Run `pnpm --dir dk-ext exec vitest run anthropic-auth/tests/AuthModeField.client.spec.tsx`. Expected: FAIL.
 - [ ] **Step 3:** Implement the locales, `AuthModeField`, and the slot registration in `client/index.ts`.
 - [ ] **Step 4:** Run again. Expected: PASS. Then run `pnpm --dir dk-ext run check`. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(dk-ext): anthropic authentication mode field on the provider card`.
+- [x] **Step 5:** Commit: `feat(dk-ext): anthropic authentication mode field on the provider card`.
 
 ### Task 6: End-to-end verification and docs
 
@@ -180,7 +180,7 @@ Behavior:
 - [ ] **Step 2:** In the browser, open Settings → Models → Third-party model provider and pick Anthropic. Expected: the Authentication field shows API key and Subscription. Record a GIF named `anthropic-auth-mode.gif` covering choosing Subscription, signing in, the signed-in status, and Sign out.
 - [ ] **Step 3:** Signed in with no key, send a one-line chat on an Anthropic model. Expected: a reply. Then set `ANTHROPIC_API_KEY` in the environment, restart, and confirm the env-key warning appears.
 - [ ] **Step 4:** Run `.feat/scripts/check-scope.sh origin/build/coder-harness HEAD origin/sanitize/coder-harness` and `.feat/scripts/project.sh origin/build/coder-harness HEAD`. Expected: `scope: ok`, and a promotion commit id is printed.
-- [ ] **Step 5:** Commit: `docs(dk-ext): anthropic-auth usage and limitations`. Open the pull request into `feat/coder-harness` (the check job runs `pnpm run check` on the promotion tree).
+- [x] **Step 5:** Commit: `docs(dk-ext): anthropic-auth usage and limitations`. Open the pull request into `feat/coder-harness` (the check job runs `pnpm run check` on the promotion tree).
 
 ## Spike decisions
 
