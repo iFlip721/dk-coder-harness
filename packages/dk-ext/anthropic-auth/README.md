@@ -22,15 +22,7 @@ The Anthropic provider card on the Models settings page gains an Authentication 
 <a id="use-this-package"></a>
 ## Use this package
 
-Build the package, then mount its Host entry in a `cdh` Web profile. The Loader entry names the Host entry by absolute path, which only a source launch (`pnpm cdh web`) can import:
-
-```sh
-pnpm run typecheck                                  # generates lib/typert.* for the Remote
-pnpm --filter @dk-ext/anthropic-auth run bundle     # emits lib/index.js and the browser bundle lib/client.js
-pnpm --filter @dk-ext/anthropic-auth run overlay    # prints the Loader patch entry
-```
-
-Add the printed entry to the profile's `cordis.patch.yml` (for example `~/.dsh/profiles/web/cordis.patch.yml`), or save it to a file and pass `--patch <file>` to `pnpm cdh web`. The browser bundle is served from `lib/client.js`, so rebuild after changing `src/client`.
+Build the checkout, add the `insert` patch that `pnpm --filter @dk-ext/anthropic-auth run overlay` prints to a Web profile, and launch with `pnpm cdh web`; the [group README](../README.md#set-up-on-a-new-machine) lists every step, how to update or move the checkout, and troubleshooting.
 
 The field renders only on rows whose provider id is `anthropic`: a configured Anthropic provider's card, or the Add provider form once Anthropic is chosen. It starts on the subscription while a sign-in runs or when a stored subscription record serves requests, and on the API key otherwise.
 
