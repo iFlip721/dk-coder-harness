@@ -1,0 +1,200 @@
+# Build the cdh web artifact, publish it as a prerelease bundle, and tell the CODER repo to rebuild its image.
+#
+# Only the web runtime ships: the dsh and vendor npm packages plus the Linux native addon.
+# No desktop output is built (no darwin native package, no Computer Use animator).
+# Every job runs in node:24-bookworm, the CODER image's base, so the glibc addons match its libc.
+#
+# Secret CODER_DISPATCH_TOKEN (fine-grained PAT on iFlip721/coder, Contents: read and write) lets the
+# release job send the `cdh-shipped` repository_dispatch. Without it the release still publishes.
+name: ship-cdh-web
+
+on:
+  push:
+    branches: [build/coder-harness]
+    paths-ignore: ['**/*.md', 'docs/**', 'website/**']
+  workflow_dispatch:
+    inputs:
+      dispatch:
+        description: Trigger the CODER image build after the release
+        type: boolean
+        default: true
+
+concurrency:
+  group: ship-cdh-web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CI: 'true'
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+
+jobs:
+  native:
+    name: native linux-${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    container: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the Landlock launcher and flock addons
+        working-directory: native/system
+        run: |
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends musl-tools >/dev/null
+          node scripts/build.ts
+          node scripts/verify-launcher-binary.mjs packages/linux-${{ matrix.arch }}
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          npm pack ./packages/linux-${{ matrix.arch }} --pack-destination "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux-${{ matrix.arch }}
+          path: out/*.tgz
+          if-no-files-found: error
+
+  build:
+    runs-on: ubuntu-24.04
+    container: node:24-bookworm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: |
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential musl-tools python3 >/dev/null
+          corepack enable && corepack prepare pnpm@11.28.5 --activate
+          echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_STORE }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: pnpm install --frozen-lockfile
+      - name: Official artifact build
+        # Artifacts only: the aggregate type-checks of build:official add no shipped bytes and exhaust smaller hosts.
+        run: |
+          pnpm exec tsx scripts/build.ts --scope artifacts --profile official
+          node scripts/ship/stage-docs.mjs
+      - name: release:verify
+        # No `--` before the flags: pnpm passes it through and the scripts' parsers reject it.
+        run: |
+          pnpm run release:verify --family dsh
+          pnpm run release:verify --family vendor
+      - name: Pack
+        run: |
+          pnpm run release:pack --family vendor --out "$GITHUB_WORKSPACE/pack/npm-vendor"
+          pnpm run release:pack --family dsh --out "$GITHUB_WORKSPACE/pack/npm" --concurrency 4
+          pnpm --dir native/system/packages/entry pack --pack-destination "$GITHUB_WORKSPACE/pack/native-entry"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack
+          path: pack/
+          if-no-files-found: error
+
+  assemble:
+    needs: [native, build]
+    runs-on: ubuntu-24.04
+    container: node:24-bookworm
+    outputs:
+      version: ${{ steps.assemble.outputs.version }}
+      sha7: ${{ steps.assemble.outputs.sha7 }}
+      asset: ${{ steps.assemble.outputs.asset }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: pack, path: pack }
+      - uses: actions/download-artifact@v4
+        with: { pattern: native-linux-*, path: native }
+      - id: assemble
+        run: scripts/ship/assemble.sh pack native ship
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: |
+            ship/cdh-web-*.tar.gz
+            ship/cdh-web-*.tar.gz.sha256
+          if-no-files-found: error
+
+  smoke:
+    name: smoke linux-${{ matrix.arch }}
+    needs: assemble
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    container: node:24-bookworm
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: bundle, path: dl }
+      - name: Install the bundle the way the CODER Dockerfile does
+        run: |
+          cd dl && sha256sum -c cdh-web-*.tar.gz.sha256
+          mkdir -p /opt/ship /opt/cdh && tar -C /opt/ship -xzf cdh-web-*.tar.gz
+          cat /opt/ship/VERSION
+          cd /opt/cdh
+          node /opt/ship/make-package.mjs /opt/ship package.json
+          npm install --no-audit --no-fund --package-lock=false --loglevel=error
+      - name: cdh --version
+        run: /opt/cdh/node_modules/.bin/cdh --version
+      - name: Landlock probe
+        run: |
+          probe=/opt/cdh/node_modules/@coder-harness/node-addon-system-linux-${{ matrix.arch }}/bin/landlock-run
+          status=0; "$probe" --probe || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error::landlock-run --probe exited $status on linux-${{ matrix.arch }} (125 means the kernel does not enforce Landlock)"
+            exit 1
+          fi
+      - name: cdh web answers HTTP
+        run: |
+          DSH_HOME="$(mktemp -d)"; export DSH_HOME
+          /opt/cdh/node_modules/.bin/cdh web --no-open --host 127.0.0.1 --port 3080 > web.log 2>&1 &
+          pid=$!
+          for _ in $(seq 1 60); do
+            if node -e 'fetch("http://127.0.0.1:3080/",{redirect:"manual"}).then(()=>process.exit(0),()=>process.exit(1))'; then
+              echo "cdh web is up"; kill "$pid"; exit 0
+            fi
+            sleep 2
+          done
+          cat web.log; exit 1
+
+  release:
+    needs: [assemble, smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ship-cdh-web-${{ needs.assemble.outputs.version }}-${{ needs.assemble.outputs.sha7 }}
+      VERSION: ${{ needs.assemble.outputs.version }}
+      ASSET: ${{ needs.assemble.outputs.asset }}
+      CODER_DISPATCH_TOKEN: ${{ secrets.CODER_DISPATCH_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: bundle, path: dl }
+      - name: Publish the prerelease
+        run: |
+          tar -xzOf "dl/$ASSET" ./VERSION > notes.txt
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dl/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dl/* --repo "$GITHUB_REPOSITORY" --prerelease \
+              --target "$GITHUB_SHA" --title "cdh web $VERSION (${GITHUB_SHA::7})" --notes-file notes.txt
+          fi
+      - name: Trigger the CODER image build
+        if: github.event_name == 'push' || inputs.dispatch
+        run: |
+          if [ -z "$CODER_DISPATCH_TOKEN" ]; then
+            echo "::warning::CODER_DISPATCH_TOKEN is not set; run the coder image workflow by hand for $TAG"
+            exit 0
+          fi
+          GH_TOKEN="$CODER_DISPATCH_TOKEN" gh api repos/iFlip721/coder/dispatches \
+            -f event_type=cdh-shipped -f "client_payload[tag]=$TAG" -f "client_payload[version]=$VERSION"
