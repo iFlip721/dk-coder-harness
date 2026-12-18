@@ -54,7 +54,7 @@ jobs:
           node scripts/verify-launcher-binary.mjs packages/linux-${{ matrix.arch }}
           mkdir -p "$GITHUB_WORKSPACE/out"
           npm pack ./packages/linux-${{ matrix.arch }} --pack-destination "$GITHUB_WORKSPACE/out"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: native-linux-${{ matrix.arch }}
           path: out/*.tgz
@@ -67,11 +67,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Toolchain
+        # The checkout belongs to the runner's uid, not the container's root, so git refuses it as
+        # dubious ownership once checkout's own safe.directory entry is gone; the build reads HEAD.
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           apt-get update -qq && apt-get install -y -qq --no-install-recommends build-essential musl-tools python3 >/dev/null
           corepack enable && corepack prepare pnpm@11.28.5 --activate
           echo "PNPM_STORE=$(pnpm store path)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ env.PNPM_STORE }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -92,7 +95,7 @@ jobs:
           pnpm run release:pack --family vendor --out "$GITHUB_WORKSPACE/pack/npm-vendor"
           pnpm run release:pack --family dsh --out "$GITHUB_WORKSPACE/pack/npm" --concurrency 4
           pnpm --dir native/system/packages/entry pack --pack-destination "$GITHUB_WORKSPACE/pack/native-entry"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pack
           path: pack/
@@ -108,13 +111,13 @@ jobs:
       asset: ${{ steps.assemble.outputs.asset }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: pack, path: pack }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { pattern: native-linux-*, path: native }
       - id: assemble
         run: scripts/ship/assemble.sh pack native ship
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bundle
           path: |
@@ -133,7 +136,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: node:24-bookworm
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: bundle, path: dl }
       - name: Install the bundle the way the CODER Dockerfile does
         run: |
@@ -178,7 +181,7 @@ jobs:
       ASSET: ${{ needs.assemble.outputs.asset }}
       CODER_DISPATCH_TOKEN: ${{ secrets.CODER_DISPATCH_TOKEN }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: bundle, path: dl }
       - name: Publish the prerelease
         run: |
