@@ -1,0 +1,153 @@
+# Promotes dk-ext/ from feat/coder-harness onto build/coder-harness. The strategy, its guarantees and the recovery
+# steps are in .feat/SPEC.md. This file exists only on feat/coder-harness; the promotion never copies it to build.
+name: Promote feature to build
+
+on:
+  push:
+    branches: [feat/coder-harness]
+  pull_request:
+    branches: [feat/coder-harness]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to build/coder-harness (off: run every check, then stop)"
+        type: boolean
+        default: true
+
+# Jobs widen this per job; the default token never writes.
+permissions:
+  contents: read
+
+# Publishing runs one at a time, in push order. A pull request's newer commit cancels its older check run.
+concurrency:
+  group: promote-feature-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Runs the feature's own code (install and checks) with a read-only token and no stored credentials. Its outputs are
+  # the two input commits and the id of the promotion commit it checked.
+  check:
+    if: github.repository == 'iFlip721/dk-coder-harness'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      build-sha: ${{ steps.inputs.outputs.build-sha }}
+      feat-sha: ${{ steps.inputs.outputs.feat-sha }}
+      commit: ${{ steps.project.outputs.commit }}
+    defaults:
+      run:
+        # Explicit bash enables pipefail.
+        shell: bash
+    steps:
+      - name: Check out feat
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All branches: the scripts read build/coder-harness and sanitize/coder-harness, and the full feat history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve the inputs
+        id: inputs
+        # On a pull request, HEAD is the merge of the pull request into feat: the feat commit a merge would create.
+        run: |
+          echo "build-sha=$(git rev-parse origin/build/coder-harness)" >>"$GITHUB_OUTPUT"
+          echo "feat-sha=$(git rev-parse HEAD)" >>"$GITHUB_OUTPUT"
+
+      - name: Test the promotion scripts
+        run: .feat/scripts/test.sh
+
+      - name: Check the scope
+        env:
+          BUILD_SHA: ${{ steps.inputs.outputs.build-sha }}
+          FEAT_SHA: ${{ steps.inputs.outputs.feat-sha }}
+        run: .feat/scripts/check-scope.sh "$BUILD_SHA" "$FEAT_SHA" origin/sanitize/coder-harness
+
+      - name: Project feat onto build
+        id: project
+        env:
+          BUILD_SHA: ${{ steps.inputs.outputs.build-sha }}
+          FEAT_SHA: ${{ steps.inputs.outputs.feat-sha }}
+        run: |
+          commit="$(.feat/scripts/project.sh "$BUILD_SHA" "$FEAT_SHA")"
+          echo "commit=$commit" >>"$GITHUB_OUTPUT"
+          .feat/scripts/report.sh "$BUILD_SHA" "$FEAT_SHA" ${commit:+"$commit"} >>"$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the promoted tree
+        if: steps.project.outputs.commit != ''
+        env:
+          COMMIT: ${{ steps.project.outputs.commit }}
+        run: git worktree add --detach "$RUNNER_TEMP/promoted" "$COMMIT"
+
+      - name: Look for the feature package
+        id: package
+        if: steps.project.outputs.commit != ''
+        run: |
+          if [ -f "$RUNNER_TEMP/promoted/dk-ext/package.json" ]; then
+            echo "present=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "present=false" >>"$GITHUB_OUTPUT"
+            echo "::notice::dk-ext/package.json is absent, so no feature checks ran"
+          fi
+
+      # The promoted dk-ext/ is a copy of feat's, so the versions are read from the feat checkout.
+      - name: Set up pnpm
+        if: steps.package.outputs.present == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: dk-ext/package.json
+
+      - name: Set up Node
+        if: steps.package.outputs.present == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: dk-ext/package.json
+
+      - name: Check the feature on the promoted tree
+        if: steps.package.outputs.present == 'true'
+        working-directory: ${{ runner.temp }}/promoted/dk-ext
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run check
+
+  # Holds SYNC_TOKEN. Runs only the promotion scripts from the checked feat commit; no feature code is executed.
+  publish:
+    needs: check
+    if: >-
+      needs.check.outputs.commit != '' &&
+      github.ref == 'refs/heads/feat/coder-harness' &&
+      vars.PROMOTE_PAUSED != 'true' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require SYNC_TOKEN
+        env:
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::the SYNC_TOKEN secret is missing; see .feat/SPEC.md"
+            exit 1
+          fi
+
+      - name: Check out the checked feat commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.feat-sha }}
+          fetch-depth: 0
+          # SYNC_TOKEN pushes the run branch and build/coder-harness.
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Publish to build/coder-harness
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          BUILD_SHA: ${{ needs.check.outputs.build-sha }}
+          FEAT_SHA: ${{ needs.check.outputs.feat-sha }}
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: .feat/scripts/publish.sh --build-sha "$BUILD_SHA" --feat-sha "$FEAT_SHA" --expect-commit "$COMMIT"
