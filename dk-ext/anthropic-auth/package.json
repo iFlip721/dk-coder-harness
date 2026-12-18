@@ -24,6 +24,10 @@
     "@coder-harness/cordis": "link:../../vendor/cordis"
   },
   "devDependencies": {
+    "@coder-harness/dsh-authorization": "link:../../packages/credentials/authorization",
+    "@coder-harness/dsh-credentials": "link:../../packages/credentials/credentials",
+    "@coder-harness/dsh-error": "link:../../packages/util/error",
+    "@coder-harness/dsh-brand": "link:../../packages/util/brand",
     "@types/react": "~19.3.2",
     "@types/react-dom": "~19.3.0",
     "@vitest/coverage-v8": "^4.1.11",
