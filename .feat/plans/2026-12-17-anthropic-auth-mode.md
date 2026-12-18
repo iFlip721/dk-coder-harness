@@ -180,7 +180,7 @@ Behavior:
 - [ ] **Step 2:** In the browser, open Settings → Models → Third-party model provider and pick Anthropic. Expected: the Authentication field shows API key and Subscription. Record a GIF named `anthropic-auth-mode.gif` covering choosing Subscription, signing in, the signed-in status, and Sign out.
 - [ ] **Step 3:** Signed in with no key, send a one-line chat on an Anthropic model. Expected: a reply. Then set `ANTHROPIC_API_KEY` in the environment, restart, and confirm the env-key warning appears.
 - [ ] **Step 4:** Run `.feat/scripts/check-scope.sh origin/build/coder-harness HEAD origin/sanitize/coder-harness` and `.feat/scripts/project.sh origin/build/coder-harness HEAD`. Expected: `scope: ok`, and a promotion commit id is printed.
-- [ ] **Step 5:** Commit: `docs(dk-ext): anthropic-auth usage and limitations`. Open the pull request into `feat/coder-harness` (the check job runs `pnpm run check` on the promotion tree).
+- [x] **Step 5:** Commit: `docs(dk-ext): anthropic-auth usage and limitations`. Open the pull request into `feat/coder-harness` (the check job runs `pnpm run check` on the promotion tree).
 
 ## Spike decisions
 
